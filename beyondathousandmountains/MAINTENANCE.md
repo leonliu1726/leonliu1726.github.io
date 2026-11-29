@@ -48,3 +48,5 @@ This record concerns presentation and preservation; it is not permission to dele
 ## 2026-10-19 传播版与折页版首组三首
 
 用户批准分别完成两个版面。editions/index.html 为三首选页；含泰嶽歌、大林寺原址、白鹿洞书院的1080×1440传播PNG、完整诗画对开预览、两份三页PDF。原画完整，诗文取自当前画卷；折页长短诗分别排版。scroll.html增加选页入口，原236首保留。PDF已实际渲染目视检查；34HTML本地引用、68段脚本语法及目录检索模拟检查通过。文件已写入并读回，尚未提交或推送；正式印刷需高分辨率母本。
+
+- 2026-11-29 (Leon: "put the purchase info on the site"): additive. index.html hero-buy and book.html publication lines gain the paperback reading edition (IngramSpark, simplified Chinese, 146 pp., ISBN 978-1-7779335-0-0, Amazon https://www.amazon.com/dp/1777933501). Correction: that ISBN belongs to the paperback, not the Kobo ebook (Kobo uses its own ID 1230010275566), so it was removed from the ebook line. Nothing else changed.
