@@ -73,16 +73,16 @@ function setTimer(m){mins=m;stopAt=m?Date.now()+m*6e4:0;fade=1;setVol();drawT()}
 function drawT(){[...document.querySelectorAll('#timers button')].forEach(b=>b.className=+b.dataset.m===mins?'on':'');}
 [0,15,30,60,90].forEach(m=>{const b=document.createElement('button');b.dataset.m=m;b.textContent=m?m+' 分钟':'不定时';b.onclick=()=>setTimer(m);$('timers').append(b)});const left=document.createElement('label');$('timers').append(left);
 const FADE=90;
-function tick(){if(stopAt){const s=(stopAt-Date.now())/1000;left.textContent=s>0?'还剩 '+(s>60?Math.ceil(s/60)+' 分钟':Math.ceil(s)+' 秒'):'';if(s<=0){const b=cat==='静坐'&&bell;if(ready)yt.pauseVideo();wait=0;setTimer(0);left.textContent='';say('时间到，已停止');if(b)ding(3)}else if(s<FADE){fade=s/FADE;setVol()}}else left.textContent='';
- if(wait&&ready&&Date.now()-wait>5e3&&[-1,5].includes(yt.getPlayerState())&&TOUCH){say('请点一下上面画面里的播放键');return}
+function tick(){if(stopAt){const s=(stopAt-Date.now())/1000;left.textContent=s>0?'还剩 '+(s>60?Math.ceil(s/60)+' 分钟':Math.ceil(s)+' 秒'):'';if(s<=0){const b=cat==='静坐'&&bell;if(ready){if([1,3].includes(yt.getPlayerState()))yt.pauseVideo();else yt.stopVideo()}awake(false);wait=0;setTimer(0);left.textContent='';say('时间到，已停止');if(b)ding(3)}else if(s<FADE){fade=s/FADE;setVol()}}else left.textContent='';
+ if(wait&&ready&&Date.now()-wait>5e3&&[-1,5].includes(yt.getPlayerState())&&TOUCH){const c=yt.getCurrentTime()||0;say(c>0&&c!==seen?'YouTube 正在放广告，放完就是音乐':'请点一下上面画面里的播放键');seen=c;return}
  if(wait&&Date.now()-wait>6e4){wait=0;failed('一直没有响应')}}
 const TOUCH=matchMedia('(pointer:coarse)').matches;if(/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1))document.documentElement.classList.add('ios');
-let wl=null;async function awake(on){try{if(on&&!wl&&document.visibilityState==='visible'&&navigator.wakeLock){wl=await navigator.wakeLock.request('screen');wl.onrelease=()=>{wl=null}}else if(!on&&wl){const w=wl;wl=null;await w.release()}}catch(e){wl=null}}
+let wl=null,seen=0;async function awake(on){try{if(on&&!wl&&document.visibilityState==='visible'&&navigator.wakeLock){wl=await navigator.wakeLock.request('screen');wl.onrelease=()=>{wl=null}}else if(!on&&wl){const w=wl;wl=null;await w.release()}}catch(e){wl=null}}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){tick();if(ready&&yt.getPlayerState()===1)awake(true)}});
 setInterval(tick,1000);
 window.onYouTubeIframeAPIReady=()=>{yt=new YT.Player('p',{width:'100%',height:'100%',playerVars:{playsinline:1,rel:0,iv_load_policy:3,origin:location.origin},events:{
  onReady(){ready=true;setVol();say('');if(pend){const x=pend;pend=null;start(...x)}},onError(){wait=0;failed('播不了')},
- onStateChange(e){$('play').textContent=e.data===1||e.data===3?'暂停':'播放';if(e.data===1){wait=0;fails=0;if($('msg').textContent.startsWith('请点一下'))say('')}if(e.data===1||e.data===3)awake(true);else if(e.data===2)awake(false);if(e.data===0&&cur)step(1)}}})};
+ onStateChange(e){$('play').textContent=e.data===1||e.data===3?'暂停':'播放';if(e.data===1){wait=0;fails=0;if(/^(请点一下|YouTube 正在)/.test($('msg').textContent))say('')}if(e.data===1||e.data===3)awake(true);else if(e.data===2)awake(false);if(e.data===0&&cur)step(1)}}})};
 $('play').onclick=()=>{if(!cur){cat=view;const l=tracks(cat);if(l.length)start(shuffle?l[Math.floor(Math.random()*l.length)]:l[0],true);return}if(yt.getPlayerState()===1)yt.pauseVideo();else yt.playVideo()};
 $('next').onclick=()=>step(1);$('prev').onclick=()=>step(-1);$('shuf').onclick=()=>{shuffle=!shuffle;LS.set('shuffle',shuffle);draw()};
 $('vol').value=vol;$('vol').oninput=e=>{vol=+e.target.value;LS.set('vol',vol);setVol()};
