@@ -7,7 +7,7 @@ async function one(u){
   const b=await ctx.decodeAudioData(ab);const sr=b.sampleRate;let x=b.getChannelData(0);
   if(b.numberOfChannels>1){const y=b.getChannelData(1);const m=new Float32Array(x.length);for(let i=0;i<x.length;i++)m[i]=(x[i]+y[i])/2;x=m}
   const F=Math.round(sr*0.05),n=Math.floor(x.length/F);const rms=[],hf=[];let clicks=0;
-  for(let k=0;k<n;k++){let s=0,d=0,a=[];for(let i=k*F+2;i<(k+1)*F;i++){s+=x[i]*x[i];const e=x[i]-2*x[i-1]+x[i-2];d+=e*e;a.push(Math.abs(e))}
+  for(let k=0;k<n;k++){let mu=0;for(let i=k*F;i<(k+1)*F;i++)mu+=x[i];mu/=F;let s=0,d=0,a=[];for(let i=k*F+2;i<(k+1)*F;i++){s+=(x[i]-mu)*(x[i]-mu);const e=x[i]-2*x[i-1]+x[i-2];d+=e*e;a.push(Math.abs(e))}
     rms.push(Math.sqrt(s/F));hf.push(s>0?d/s:0);a.sort((p,q)=>p-q);const med=a[a.length>>1]||0;const thr=Math.max(0.02,14*med);
     let last=-99;for(let i=k*F+2;i<(k+1)*F;i++){const e=Math.abs(x[i]-2*x[i-1]+x[i-2]);if(e>thr&&i-last>sr*0.01){clicks++;last=i}}}
   const idx=[...rms.keys()].sort((p,q)=>rms[p]-rms[q]);const pct=q=>db(rms[idx[Math.floor(q*(n-1))]]);
