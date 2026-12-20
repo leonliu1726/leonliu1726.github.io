@@ -1,0 +1,7 @@
+<!doctype html><meta charset="utf-8"><body><pre id="o">loading</pre><script>
+// usage: find.html#ids=a,b,c&re=regex
+const p=new URLSearchParams(location.hash.slice(1));const ids=(p.get('ids')||'').split(',');const re=new RegExp(p.get('re')||'.','i');
+(async()=>{let out=[];for(const id of ids){try{const j=await (await fetch('https://archive.org/metadata/'+id)).json();
+out.push('## '+id+' | '+(j.metadata&&j.metadata.licenseurl));for(const f of j.files){if(/mp3$/i.test(f.name)&&re.test(f.name))out.push((f.length||'')+' | '+f.name)}}catch(e){out.push('ERR '+id+' '+e)}}
+document.getElementById('o').textContent=out.join('\n')})();
+</script>
