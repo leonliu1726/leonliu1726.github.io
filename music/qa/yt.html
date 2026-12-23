@@ -1,5 +1,0 @@
-<!doctype html><meta charset="utf-8"><body><pre id="o">start</pre><script>
-const O=document.getElementById('o');const log=s=>{O.textContent+='\n'+s};
-(async()=>{const L=await (await fetch('yt.json?'+Date.now())).json();
-for(const [k,ids] of L){for(const id of ids){let s;try{const r=await fetch('https://noembed.com/embed?url='+encodeURIComponent('https://www.youtube.com/watch?v='+id));const j=await r.json();s=j.error?('ERR '+j.error):(j.author_name+' | '+j.title)}catch(e){s='ERR '+e.message}log(k+' '+id+' | '+s)}}log('DONE')})();
-</script>
