@@ -1,0 +1,20 @@
+<!doctype html><meta charset="utf-8"><body><pre id="o">start</pre><script>
+const O=document.getElementById('o');const log=s=>{O.textContent+='\n'+s};
+const db=x=>x>0?20*Math.log10(x):-120;
+async function one(u){
+  const r=await fetch(u,{headers:{Range:'bytes=0-2500000'}});if(!r.ok&&r.status!==206)return 'HTTP '+r.status;
+  const ab=await r.arrayBuffer();const ctx=new OfflineAudioContext(1,44100,44100);
+  const b=await ctx.decodeAudioData(ab);const sr=b.sampleRate;let x=b.getChannelData(0);
+  if(b.numberOfChannels>1){const y=b.getChannelData(1);const m=new Float32Array(x.length);for(let i=0;i<x.length;i++)m[i]=(x[i]+y[i])/2;x=m}
+  const F=Math.round(sr*0.05),n=Math.floor(x.length/F);const rms=[],hf=[];let clicks=0;
+  for(let k=0;k<n;k++){let mu=0;for(let i=k*F;i<(k+1)*F;i++)mu+=x[i];mu/=F;let s=0,d=0,a=[];for(let i=k*F+2;i<(k+1)*F;i++){s+=(x[i]-mu)*(x[i]-mu);const e=x[i]-2*x[i-1]+x[i-2];d+=e*e;a.push(Math.abs(e))}
+    rms.push(Math.sqrt(s/F));hf.push(s>0?d/s:0);a.sort((p,q)=>p-q);const med=a[a.length>>1]||0;const thr=Math.max(0.02,14*med);
+    let last=-99;for(let i=k*F+2;i<(k+1)*F;i++){const e=Math.abs(x[i]-2*x[i-1]+x[i-2]);if(e>thr&&i-last>sr*0.01){clicks++;last=i}}}
+  const idx=[...rms.keys()].sort((p,q)=>rms[p]-rms[q]);const pct=q=>db(rms[idx[Math.floor(q*(n-1))]]);
+  const quiet=idx.slice(0,Math.max(1,Math.floor(n*0.1)));const hq=quiet.reduce((s,i)=>s+hf[i],0)/quiet.length;
+  const mins=x.length/sr/60;
+  return `p2 ${pct(0.02).toFixed(0)} p10 ${pct(0.10).toFixed(0)} p50 ${pct(0.5).toFixed(0)} hfq ${hq.toFixed(2)} clk/min ${(clicks/mins).toFixed(0)} (${(mins).toFixed(1)}m)`;
+}
+(async()=>{const L=await (await fetch('list.json?'+Date.now())).json();
+ for(const [k,u] of L){let s;try{s=await one(u)}catch(e){s='ERR '+e.message}log(k+' | '+s);await new Promise(r=>setTimeout(r,1200))}log('DONE')})();
+</script>
