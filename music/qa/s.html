@@ -1,9 +1,0 @@
-<!doctype html><meta charset="utf-8"><body><pre id="o">loading</pre><script>
-const qs=decodeURIComponent(location.hash.slice(1)).split('|');
-(async()=>{let out=[];for(const q of qs){
- try{const u='https://commons.wikimedia.org/w/api.php?origin=*&action=query&list=search&srnamespace=6&srlimit=40&srprop=&format=json&srsearch='+encodeURIComponent(q+' filemime:audio');
- const j=await (await fetch(u)).json();out.push('## C: '+q);for(const s of j.query.search)out.push('  '+s.title.replace('File:',''))}catch(e){out.push('ERR '+e)}
- try{const u='https://archive.org/advancedsearch.php?q='+encodeURIComponent('('+q+') AND mediatype:audio AND licenseurl:*')+'&fl[]=identifier&fl[]=title&fl[]=licenseurl&rows=25&output=json';
- const j=await (await fetch(u)).json();out.push('## A: '+q);for(const d of j.response.docs)out.push('  '+d.identifier+' | '+d.title+' | '+(d.licenseurl||'').replace(/https?:\/\/creativecommons.org\/(licenses\/)?/,''))}catch(e){out.push('ERR A '+e)}}
- document.getElementById('o').textContent=out.join('\n')})();
-</script>
