@@ -61,8 +61,8 @@ table{width:100%;border-collapse:collapse;font-size:18px}td{padding:10px 6px;bor
 <header><div class="top"><h1>英语道场</h1><span id="stat"></span></div>
 <nav id="tabs"><button data-t="home" class="on">今日练习</button><button data-t="vocab">生词</button><button data-t="script">跟读模仿</button><button data-t="hear">静心精听</button><button data-t="talk">即兴接招</button><button data-t="set">设置</button></nav></header>
 <main><div id="flow"><div class="t"><div id="chips"></div><div class="bar"><i id="flowb"></i></div></div><button id="flown">跳过这关</button></div><div id="msg" role="status"></div><div id="view"></div></main>
-<script src="fsrs.umd.js?v=4"></script>
-<script src="data.js?v=4"></script>
+<script src="fsrs.umd.js?v=5"></script>
+<script src="data.js?v=5"></script>
 <script>
 (function(){
 "use strict";
@@ -278,10 +278,10 @@ function renderHear(){say("");if(stepDone())return doneCard();
   var t=HT,h='<div class="card">'+(FLOW?"":'<div class="row"><button id="back">← 全部材料</button></div>')+'<div class="lab">'+esc(t.date)+' · '+esc(t.who)+'</div><div class="big">'+esc(t.title)+'</div>'+
     '<div class="line"><div class="lab">背景</div><div style="font-size:18px">'+esc(t.intro)+'</div></div>'+
     '<div class="line"><div class="lab">关键词（点一下听）</div><div class="row">'+(t.keys||[]).map(function(k,i){return'<button data-k="'+i+'"><span class="en">'+esc(k[0])+'</span> <small style="color:var(--dim)">'+esc(k[1])+'</small></button>'}).join("")+'</div></div>'+
-    '<div class="line">'+vidHtml(t)+'</div><div class="line"><div class="lab">逐句精听：先听，能听懂几个词算几个，再点「看字」</div></div>';
+    '<div class="line"><div class="lab">逐句精听：点「听」，听完选出你听到的词，答完自动出整句</div></div>';
   var QZ=t.lines.map(function(l,i){return quiz(t,l)});
   t.lines.forEach(function(l,i){var k=t.id+":"+i,got=S.heard[k]&&!FLOW,q=QZ[i];h+='<div class="line"><div class="row"><button class="pri" data-hp="'+i+'">🔊 听</button><button data-hs="'+i+'">🐢 慢速</button><button data-hv="'+i+'">'+(got?"✓ 已听懂":"看字")+'</button></div>'+(q&&!got?'<div class="qz" id="qz'+i+'"><span class="note">听完：这句里有哪个词？</span>'+q.opts.map(function(w){return'<button data-qi="'+i+'" data-qw="'+esc(w)+'">'+esc(w)+'</button>'}).join("")+'</div>':"")+'<div id="hx'+i+'" class="'+(got?"":"hide")+'"><div class="en" style="font-size:21px">'+esc(l.en)+'</div><div class="note">'+esc(l.zh)+'</div></div></div>'});
-  h+='</div>';view.innerHTML=h;
+  h+='<div class="line"><div class="lab">想听原声</div>'+vidHtml(t)+'</div></div>';view.innerHTML=h;
   var bk=document.getElementById("back");if(bk)bk.onclick=function(){HT=null;renderHear()};
   view.querySelectorAll("[data-k]").forEach(function(b){b.onclick=function(){speak(t.keys[+b.dataset.k][0].replace(/ vs\. /," versus "))}});
   view.querySelectorAll("[data-hp]").forEach(function(b){b.onclick=function(){speak(t.lines[+b.dataset.hp].en)}});
