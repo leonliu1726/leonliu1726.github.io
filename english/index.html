@@ -35,7 +35,7 @@ main{max-width:760px;margin:0 auto;padding:16px}
 .mark{font-size:22px;line-height:1.45}
 .filler{background:var(--no);color:#17130b;border-radius:4px;padding:0 3px}
 .miss{color:var(--no);text-decoration:underline}.hit{color:var(--ok)}
-.score{font-size:26px;font-weight:600;color:var(--ac)}
+.score{font-size:26px;font-weight:600;color:var(--ac)}.stars{color:var(--ac);font-size:28px;letter-spacing:2px;line-height:1}.stars i{font-style:normal;color:var(--ln)}.said{border-left:3px solid var(--ac);padding:4px 10px}.qz{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.qz button{font-family:Georgia,serif;font-size:19px}
 .hide{filter:blur(7px);user-select:none}
 #msg{color:var(--ac);font-size:17px;margin:0 0 10px}#msg:empty{display:none}
 #flow{display:none;background:#2b2519;border:1px solid var(--ac);border-radius:14px;padding:10px 14px;margin-bottom:12px;align-items:center;gap:10px;flex-wrap:wrap}
@@ -61,8 +61,8 @@ table{width:100%;border-collapse:collapse;font-size:18px}td{padding:10px 6px;bor
 <header><div class="top"><h1>英语道场</h1><span id="stat"></span></div>
 <nav id="tabs"><button data-t="home" class="on">今日练习</button><button data-t="vocab">生词</button><button data-t="script">跟读模仿</button><button data-t="hear">静心精听</button><button data-t="talk">即兴接招</button><button data-t="set">设置</button></nav></header>
 <main><div id="flow"><div class="t"><div id="chips"></div><div class="bar"><i id="flowb"></i></div></div><button id="flown">跳过这关</button></div><div id="msg" role="status"></div><div id="view"></div></main>
-<script src="fsrs.umd.js?v=3"></script>
-<script src="data.js?v=3"></script>
+<script src="fsrs.umd.js?v=4"></script>
+<script src="data.js?v=4"></script>
 <script>
 (function(){
 "use strict";
@@ -116,8 +116,8 @@ function saveStep(){var x={};x[today()]=FLOW.i;S.fi=x;save()}
 function flowNext(){if(!FLOW)return;FLOW.i++;FLOW.cnt=0;if(FLOW.i<FLOW.steps.length)saveStep();if(FLOW.i>=FLOW.steps.length){finish();return}goRaw(FLOW.steps[FLOW.i].k)}
 document.getElementById("flown").onclick=flowNext;
 function startFlow(at){FLOW={i:0,cnt:0,xp0:S.xp,steps:STEPS.slice()};if(!queue().length)FLOW.steps.shift();if(at)FLOW.i=Math.min(at,FLOW.steps.length-1);combo=0;goRaw(FLOW.steps[FLOW.i].k)}
-function finish(){var got=S.xp-FLOW.xp0;FLOW=null;S.fi={};S.flowDone[today()]=(S.flowDone[today()]||0)+1;gain(30);save();flowBar();tab("home");say("");
-  view.innerHTML='<div class="card" style="text-align:center"><div class="count">🎉</div><div class="big">今日通关</div><div class="note">这一轮拿了 '+(got+30)+' 分（含通关奖励 30），连续 '+streak()+' 天。</div>'+wk()+'<div class="row" style="justify-content:center"><button class="pri" id="again">再来一轮</button><button id="hm">回首页</button></div></div>';
+function finish(){var got=S.xp-FLOW.xp0,sts=FLOW.stars||0;FLOW=null;S.fi={};S.flowDone[today()]=(S.flowDone[today()]||0)+1;gain(30);save();flowBar();tab("home");say("");
+  view.innerHTML='<div class="card" style="text-align:center"><div class="count">🎉</div><div class="big">今日通关</div><div class="stars" style="font-size:34px">★ '+sts+'</div><div class="note">这一轮拿了 '+sts+' 颗星、'+(got+30)+' 分（含通关奖励 30），连续 '+streak()+' 天。</div>'+wk()+'<div class="row" style="justify-content:center"><button class="pri" id="again">再来一轮</button><button id="hm">回首页</button></div></div>';
   document.getElementById("again").onclick=function(){startFlow()};document.getElementById("hm").onclick=homeDone}
 function renderHome(){say("");FLOW=null;flowBar();if(!S.flowDone[today()]){startFlow((S.fi||{})[today()]||0);return}homeDone()}
 function homeDone(){var done=S.flowDone[today()]||0,q=queue().length,l=level();
@@ -150,14 +150,16 @@ function renderCards(){var q=queue();say("");
   curItem=q[0];var x=curItem.x,h=(FLOW?"":subnav("cards"))+'<div class="card"><div class="lab">还剩 '+q.length+' 张 · '+(curItem.kind==="fix"?"弱词→强词":"认词")+'</div>';
   if(curItem.kind==="fix"){h+='<div class="lab">'+esc(x.ctx)+'，旧说法：</div><div class="big en" style="color:var(--dim);text-decoration:line-through">'+esc(x.front)+'</div><div class="note">先自己说出更好的说法，再看答案。</div>'}
   else{h+='<div class="big en">'+esc(x.w)+'</div><div class="row"><button id="pw">🔊 听</button></div><div class="note">先想：意思是什么、怎么读，再看答案。</div>'}
-  h+='<div id="ans" hidden></div><button class="pri" id="show">看答案</button></div>';view.innerHTML=h;bindSub();
+  h+='<div id="said"></div><div id="ans" hidden></div><div class="row" id="cbtn">'+(SR&&(curItem.kind==="word"||x.say)?'<button class="pri" id="sayit">🎤 '+(curItem.kind==="fix"?"用强说法说一句":"读出这个词")+'</button>':"")+'<button class="'+(SR?"":"pri")+'" id="show">看答案</button></div></div>';view.innerHTML=h;bindSub();curItem.said=null;
+  var si=document.getElementById("sayit");if(si)si.onclick=function(){var tg=curItem.kind==="fix"?x.say:x.w;sayCheck(tg,si,function(r,t){var ok=r.pct>=80;curItem.said={ok:ok,t:t};if(ok){gain(5,true);addStars(1)}showAns()})};
   var pw=document.getElementById("pw");if(pw)pw.onclick=function(){speak(x.w)};
   document.getElementById("show").onclick=showAns}
-function showAns(){var x=curItem.x,a=document.getElementById("ans"),h="";
+function showAns(){var x=curItem.x,a=document.getElementById("ans"),h="",sd=curItem.said;
+  if(sd)document.getElementById("said").innerHTML='<div class="said"><b>'+(sd.ok?"✓ 说对了":"✗ 差一点")+'</b> <span class="note">你说：<span class="en">'+esc(sd.t)+'</span></span></div>';
   if(curItem.kind==="fix"){h='<div class="lab">更好的说法</div><div class="big en" style="color:var(--ac)">'+esc(x.back)+'</div>'+(x.say?'<div class="en" style="font-size:22px">'+esc(x.say)+'</div><div class="row"><button data-s="1">🔊 听</button><button data-s="2">🐢 慢速</button></div>':"")+'<div class="note">'+esc(x.note)+'</div>'}
   else{h='<div class="ipa">'+esc(x.ipa)+'</div><div style="font-size:24px">'+esc(x.zh)+'</div><div class="en" style="font-size:21px">'+esc(x.ex)+'</div><div class="row"><button data-s="1">🔊 听例句</button><button data-s="2">🐢 慢速</button></div>'}
   h+='<div class="lab">记得怎么样？</div><div class="row rate"><button data-g="1">忘了</button><button data-g="2">有点难</button><button data-g="3">记得</button><button data-g="4">很轻松</button></div>';
-  a.innerHTML=h;a.hidden=false;document.getElementById("show").remove();
+  a.innerHTML=h;a.hidden=false;document.getElementById("cbtn").remove();
   var txt=curItem.kind==="fix"?x.say:x.ex;
   a.querySelectorAll("[data-s]").forEach(function(b){b.onclick=function(){speak(txt,b.dataset.s==="2")}});
   a.querySelectorAll("[data-g]").forEach(function(b){b.onclick=function(){var g=+b.dataset.g;grade(curItem.id,g);gain(g>=3?10:5,g>=3);flowTick();renderCards()}});
@@ -183,8 +185,9 @@ function answer(b){var t=L.cur,right=b.dataset.w===t.w;L.n++;if(right)L.ok++;mar
   view.querySelectorAll("[data-w]").forEach(function(x){x.disabled=true;if(x.dataset.w===t.w)x.classList.add("good")});if(!right)b.classList.add("bad");
   var h='<div class="line"><div class="big en">'+(right?"✓ ":"✗ ")+esc(t.w)+'</div><div class="ipa">'+esc(t.ipa)+'</div><div style="font-size:22px">'+esc(t.zh)+'</div><div class="en" style="font-size:20px">'+esc(t.ex)+'</div>';
   if(!right){var o=wordByW(b.dataset.w);if(o)h+='<div class="note">你选的 <span class="en">'+esc(o.w)+'</span> '+esc(o.ipa)+'：'+esc(o.zh)+'</div><div class="row"><button id="cmp">🔊 两个对比听</button></div>'}
-  h+='<div class="row" style="margin-top:8px"><button data-s="ex">🔊 听例句</button><button class="pri" id="nx">下一题</button></div></div>';
+  h+='<div class="row" style="margin-top:8px">'+(SR?'<button id="rep">🎤 跟着说</button>':"")+'<button data-s="ex">🔊 听例句</button><button class="pri" id="nx">下一题</button></div><div id="repo" class="note"></div></div>';
   document.getElementById("res").innerHTML=h;
+  var rp=document.getElementById("rep");if(rp)rp.onclick=function(){sayCheck(t.w,rp,function(r,said){var ok=r.pct>=100;document.getElementById("repo").innerHTML=(ok?"✓ 读对了 ":"✗ 机器听成：")+'<span class="en">'+esc(said)+'</span>';if(ok&&!rp.dataset.g){rp.dataset.g=1;gain(5,true)}})};
   view.querySelector('[data-s="ex"]').onclick=function(){speak(t.ex)};
   var c=document.getElementById("cmp");if(c)c.onclick=function(){speak(t.w+". "+b.dataset.w+". "+t.w+". "+b.dataset.w,true)};
   document.getElementById("nx").onclick=renderListen}
@@ -210,6 +213,12 @@ function matchScore(target,said){var a=words(target),b=words(said),n=a.length,m=
   for(i=n-1;i>=0;i--)for(j=m-1;j>=0;j--)dp[i][j]=a[i]===b[j]?dp[i+1][j+1]+1:Math.max(dp[i+1][j],dp[i][j+1]);
   var hit=new Array(n).fill(false);i=0;j=0;while(i<n&&j<m){if(a[i]===b[j]){hit[i]=true;i++;j++}else if(dp[i+1][j]>=dp[i][j+1])i++;else j++}
   var k=hit.filter(Boolean).length;return{pct:n?Math.round(k/n*100):0,html:a.map(function(w,x){return'<span class="'+(hit[x]?"hit":"miss")+'">'+esc(w)+'</span>'}).join(" ")}}
+function stars(n){return'<span class="stars">'+"★".repeat(n)+'<i>'+"★".repeat(3-n)+'</i></span>'}
+function starOf(p){return p>=90?3:p>=75?2:p>=50?1:0}
+function addStars(n){if(FLOW)FLOW.stars=(FLOW.stars||0)+n}
+function sayCheck(target,btn,cb){if(!SR)return;if(window.speechSynthesis)speechSynthesis.cancel();var lab=btn.textContent,err=false;btn.disabled=true;btn.textContent="🎤 在听……";
+  listenOnce({onEnd:function(t){btn.disabled=false;btn.textContent=lab;if(!t){if(!err)say("没听到，再点一次。");return}say("");cb(matchScore(target,t),t)},
+    onErr:function(e){err=true;btn.disabled=false;btn.textContent=lab;say(e==="not-allowed"?"没拿到麦克风权限，请在浏览器里允许这个网页用麦克风。":"没听清，再试一次。")}})}
 function markFill(t){return esc(t).replace(FILLER,function(m){return'<span class="filler">'+m+'</span>'})}
 function listenOnce(o){var r=new SR();r.lang="en-US";r.interimResults=!!o.interim;r.continuous=!!o.continuous;r.maxAlternatives=1;var finalT="";
   r.onresult=function(e){var all="",fin="";for(var i=0;i<e.results.length;i++){all+=e.results[i][0].transcript+" ";if(e.results[i].isFinal)fin+=e.results[i][0].transcript+" "}finalT=fin||all;if(o.onPart)o.onPart(all)};
@@ -230,7 +239,7 @@ function renderScript(){say("");if(stepDone())return doneCard();var sets=scriptS
   if(set&&set.talk)h+='<div class="note">'+esc(set.talk.intro)+'</div>'+vidHtml(set.talk);
   h+='<div class="note">先听，再点「我来说」，读完看得分：绿色读清了，红色没读清。‖ 是停顿，大写是重音。朗读是机器美音'+(set&&set.talk?"，原声看上面视频":"")+'。</div>';
   if(!FLOW)h+='<div class="row"><button class="pri" id="all">🔊 整段听</button></div>';
-  lines.forEach(function(l,i){h+='<div class="line"><div class="mark en">'+esc(l.mark)+'</div><div class="note">'+esc(l.tip)+'</div><div class="row"><button data-p="'+i+'">🔊 听</button><button data-sl="'+i+'">🐢 慢速</button>'+(SR?'<button class="pri" data-c="'+i+'">🎯 我来说</button>':"")+'<button data-r="'+i+'">● 录音</button><button data-pl="'+i+'" '+(myAudio[l.en]?"":"disabled")+'>▶ 听我的</button></div><div id="out'+i+'"></div></div>'});
+  lines.forEach(function(l,i){var bs=(S.bst||{})[l.en];h+='<div class="line"><div class="mark en">'+esc(l.mark)+'</div><div class="note">'+esc(l.tip)+(bs!=null?' · 最好 '+"★".repeat(bs)+"☆".repeat(3-bs):"")+'</div><div class="row"><button data-p="'+i+'">🔊 听</button><button data-sl="'+i+'">🐢 慢速</button>'+(SR?'<button class="pri" data-c="'+i+'">🎯 我来说</button>':"")+'<button data-r="'+i+'">● 录音</button><button data-pl="'+i+'" '+(myAudio[l.en]?"":"disabled")+'>▶ 听我的</button></div><div id="out'+i+'"></div></div>'});
   if(!SR)h+='<div class="note">这个浏览器不能打分，用电脑上的 Chrome 或手机 Safari 打开。录音回放照常能用。</div>';
   h+='</div>';view.innerHTML=h;
   view.querySelectorAll("[data-sc]").forEach(function(b){b.onclick=function(){SI=+b.dataset.sc;renderScript()}});
@@ -244,7 +253,8 @@ function scoreLine(l,i,btn){var out=document.getElementById("out"+i),err=false;i
   listenOnce({onEnd:function(t){btn.disabled=false;if(!t){if(!err)out.innerHTML='<div class="note">没听到，再点一次「我来说」。</div>';return}
       var s=matchScore(l.en,t),n=(t.match(FILLER)||[]).length;logFill(n);markDay();gain(Math.max(2,Math.round(s.pct/10)),s.pct>=80);
       if(!out.dataset.done){out.dataset.done=1;flowTick()}
-      out.innerHTML='<div class="row"><span class="score">'+s.pct+' 分</span><span class="note">'+(s.pct>=90?"很清楚。":s.pct>=70?"红色的词再读一遍。":"慢一点，先听原声再说。")+(n?" 有 "+n+" 个填空词。":"")+'</span></div><div class="en" style="font-size:20px">'+s.html+'</div><div class="note">机器听到：<span class="en">'+markFill(t)+'</span></div>'},
+      var st=starOf(s.pct);S.bst=S.bst||{};var prev=S.bst[l.en];if(prev==null||st>prev){S.bst[l.en]=st;save()}addStars(st);
+      out.innerHTML='<div class="row">'+stars(st)+'<span class="score">'+s.pct+' 分</span><span class="note">'+(st===3?"满星！":"再点「我来说」冲 3 星。")+(s.pct<90?" 红色的词再读一遍。":"")+(n?" 有 "+n+" 个填空词。":"")+'</span></div><div class="en" style="font-size:20px">'+s.html+'</div><div class="note">机器听到：<span class="en">'+markFill(t)+'</span></div>'},
     onErr:function(e){err=true;btn.disabled=false;out.innerHTML='<div class="note">'+(e==="not-allowed"?"没拿到麦克风权限，请在浏览器里允许这个网页用麦克风。":"没听清，再试一次。")+'</div>'}})}
 function toggleRec(key,i,btn){
   if(rec&&rec.state==="recording"){rec.stop();return}
@@ -269,14 +279,24 @@ function renderHear(){say("");if(stepDone())return doneCard();
     '<div class="line"><div class="lab">背景</div><div style="font-size:18px">'+esc(t.intro)+'</div></div>'+
     '<div class="line"><div class="lab">关键词（点一下听）</div><div class="row">'+(t.keys||[]).map(function(k,i){return'<button data-k="'+i+'"><span class="en">'+esc(k[0])+'</span> <small style="color:var(--dim)">'+esc(k[1])+'</small></button>'}).join("")+'</div></div>'+
     '<div class="line">'+vidHtml(t)+'</div><div class="line"><div class="lab">逐句精听：先听，能听懂几个词算几个，再点「看字」</div></div>';
-  t.lines.forEach(function(l,i){var k=t.id+":"+i,got=S.heard[k]&&!FLOW;h+='<div class="line"><div class="row"><button class="pri" data-hp="'+i+'">🔊 听</button><button data-hs="'+i+'">🐢 慢速</button><button data-hv="'+i+'">'+(got?"✓ 已听懂":"看字")+'</button></div><div id="hx'+i+'" class="'+(got?"":"hide")+'"><div class="en" style="font-size:21px">'+esc(l.en)+'</div><div class="note">'+esc(l.zh)+'</div></div></div>'});
+  var QZ=t.lines.map(function(l,i){return quiz(t,l)});
+  t.lines.forEach(function(l,i){var k=t.id+":"+i,got=S.heard[k]&&!FLOW,q=QZ[i];h+='<div class="line"><div class="row"><button class="pri" data-hp="'+i+'">🔊 听</button><button data-hs="'+i+'">🐢 慢速</button><button data-hv="'+i+'">'+(got?"✓ 已听懂":"看字")+'</button></div>'+(q&&!got?'<div class="qz" id="qz'+i+'"><span class="note">听完：这句里有哪个词？</span>'+q.opts.map(function(w){return'<button data-qi="'+i+'" data-qw="'+esc(w)+'">'+esc(w)+'</button>'}).join("")+'</div>':"")+'<div id="hx'+i+'" class="'+(got?"":"hide")+'"><div class="en" style="font-size:21px">'+esc(l.en)+'</div><div class="note">'+esc(l.zh)+'</div></div></div>'});
   h+='</div>';view.innerHTML=h;
   var bk=document.getElementById("back");if(bk)bk.onclick=function(){HT=null;renderHear()};
   view.querySelectorAll("[data-k]").forEach(function(b){b.onclick=function(){speak(t.keys[+b.dataset.k][0].replace(/ vs\. /," versus "))}});
   view.querySelectorAll("[data-hp]").forEach(function(b){b.onclick=function(){speak(t.lines[+b.dataset.hp].en)}});
   view.querySelectorAll("[data-hs]").forEach(function(b){b.onclick=function(){speak(t.lines[+b.dataset.hs].en,true)}});
+  view.querySelectorAll("[data-qi]").forEach(function(b){b.onclick=function(){var i=+b.dataset.qi,q=QZ[i],ok=b.dataset.qw===q.ans;
+    document.querySelectorAll('[data-qi="'+i+'"]').forEach(function(x){x.disabled=true;if(x.dataset.qw===q.ans)x.classList.add("good")});if(!ok)b.classList.add("bad");
+    if(ok){gain(8,true);addStars(1)}else gain(2,false);view.querySelector('[data-hv="'+i+'"]').click()}});
   view.querySelectorAll("[data-hv]").forEach(function(b){b.onclick=function(){var i=+b.dataset.hv,k=t.id+":"+i;document.getElementById("hx"+i).classList.remove("hide");
     if(!S.heard[k]){S.heard[k]=1;save();markDay();gain(5,true)}if(FLOW){FLOW.hv=FLOW.hv||{};if(!FLOW.hv[i]){FLOW.hv[i]=1;flowTick()}}b.textContent="✓ 已听懂"}})}
+
+var STOP={"that":1,"this":1,"have":1,"with":1,"they":1,"their":1,"there":1,"when":1,"what":1,"which":1,"would":1,"could":1,"about":1,"really":1,"thing":1,"little":1,"right":1,"don't":1,"it's":1,"we're":1,"you're":1,"can't":1,"that's":1};
+function keyWord(l){var w=words(l).filter(function(x){return x.length>=4&&!STOP[x]});w.sort(function(a,b){return b.length-a.length});return w[0]}
+function quiz(t,l){var a=keyWord(l.en);if(!a)return null;var mine=words(l.en),pool=[];
+  D.talks.forEach(function(tt){tt.lines.forEach(function(x){if(x!==l){var k=keyWord(x.en);if(k&&mine.indexOf(k)<0&&pool.indexOf(k)<0&&k!==a)pool.push(k)}})});
+  return{ans:a,opts:shuffle([a].concat(shuffle(pool).slice(0,2)))}}
 
 /* ---------- 即兴接招 ---------- */
 var TQ=null,tTimer=null,tRec=null;
@@ -302,13 +322,15 @@ function talkNow(box){var left=30,live="";
 function feedback(box,t){if(!t){box.innerHTML='<div class="note">没听到。</div><button class="pri" id="again">再来一题</button>';document.getElementById("again").onclick=renderTalk;return}
   var w=words(t),n=(t.match(FILLER)||[]).length,tail=/^(and|so|but|okay|ok|like|uh|um|yeah)$/.test(w[w.length-1]||"")||/you know$/.test(w.slice(-2).join(" "));
   logFill(n);markDay();var pts=20-Math.min(10,n*3)-(tail?3:0);gain(Math.max(5,pts),n===0);flowTick();
+  var st=Math.max(1,3-(n>0?1:0)-(tail?1:0)-((w.length<12||w.length>75)?1:0));addStars(st);
   var tips=[n?"填空词 "+n+" 个：在那些地方改成停一拍。":"没有填空词，很好。",
     w.length>75?"说了 "+w.length+" 个词，偏长。砍到 40 个以内更有力。":w.length<12?"只有 "+w.length+" 个词，再加一个理由或例子。":"长度合适（"+w.length+" 个词）。",
     tail?"结尾落在「"+w[w.length-1]+"」上，像没说完。收在最有力的那个词，然后停。":"收尾干净。"];
-  box.innerHTML='<div class="line"><div class="lab">你说的</div><div class="en" style="font-size:20px">'+markFill(t)+'</div><ul class="path" style="margin-top:8px">'+tips.map(function(x){return'<li><i>·</i><span>'+esc(x)+'</span></li>'}).join("")+'</ul></div><div id="mbox"></div><div class="row"><button class="pri" id="nq2">再来一题</button></div>';
-  showModel(document.getElementById("mbox"));document.getElementById("nq2").onclick=renderTalk}
-function showModel(box){var t=TQ;box.innerHTML='<div class="line"><div class="lab">示范答法</div><div class="en" style="font-size:21px">'+esc(t.ans)+'</div><div class="row"><button id="pm">🔊 听示范</button><button id="pm2">🐢 慢速</button></div></div>';
-  document.getElementById("pm").onclick=function(){speak(t.ans)};document.getElementById("pm2").onclick=function(){speak(t.ans,true)}}
+  box.innerHTML='<div class="line"><div class="row">'+stars(st)+'<span class="note">'+(st===3?"漂亮，三星！":"照下面改一处，再来一题。")+'</span></div><div class="lab">你说的</div><div class="en" style="font-size:20px">'+markFill(t)+'</div><ul class="path" style="margin-top:8px">'+tips.map(function(x){return'<li><i>·</i><span>'+esc(x)+'</span></li>'}).join("")+'</ul></div><div id="mbox"></div><div class="row"><button class="pri" id="nq2">再来一题</button></div>';
+  showModel(document.getElementById("mbox"),true);document.getElementById("nq2").onclick=renderTalk}
+function showModel(box,sayable){var t=TQ;box.innerHTML='<div class="line"><div class="lab">示范答法</div><div class="en" style="font-size:21px">'+esc(t.ans)+'</div><div class="row"><button id="pm">🔊 听示范</button><button id="pm2">🐢 慢速</button>'+(SR&&sayable?'<button class="pri" id="pm3">🎤 照着说一遍</button>':"")+'</div><div id="pmo"></div></div>';
+  document.getElementById("pm").onclick=function(){speak(t.ans)};document.getElementById("pm2").onclick=function(){speak(t.ans,true)};
+  var p3=document.getElementById("pm3");if(p3)p3.onclick=function(){sayCheck(t.ans,p3,function(r){var st=starOf(r.pct);document.getElementById("pmo").innerHTML='<div class="row">'+stars(st)+'<span class="score">'+r.pct+' 分</span></div><div class="en" style="font-size:19px">'+r.html+'</div>';if(!p3.dataset.g){p3.dataset.g=1;gain(st*3+2,st>=2);addStars(st)}})}}
 
 /* ---------- 设置 ---------- */
 function renderSet(){say("");loadVoices();var cur=pickVoice(),h='<div class="card"><div class="lab">朗读声音（美式）</div><select id="vs">';
