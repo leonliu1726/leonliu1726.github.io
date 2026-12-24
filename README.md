@@ -17,6 +17,7 @@
 - `index.html`（根目录）：「诗文天地」入口页，三张卡片：掌心诗社 / 千山独行 / 月君行
 - `yuejunxing/`：《月君行》刘东原声朗诵诗画视频页（2026-10-16 上线，https://leonliu1726.github.io/yuejunxing/ ）。视频是从 205MB 原片压到 88MB 的 1080p 版（GitHub 单文件上限 100MB），原片在 Leon 本地
 - `thepalmpoetryclub/`：掌心旧网址的跳转页，一律跳到 https://palmpoetry.org/ ，不得改回完整网站
+- `english/`：「喂招道场」个人英语练习小 app（2026-12-24 上线，https://leonliu1726.github.io/english/ ）。内容在 `english/data.js`，每节喂招后只加不删；复习算法是开源 ts-fsrs（MIT，`fsrs.umd.js`）；页面不进搜索引擎
 - `training-log.txt`：Leon 第一次亲手提交（2026-07-23），留作纪念
 
 ## 只此一份

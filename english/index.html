@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow"><meta name="theme-color" content="#12151a">
+<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="喂招道场"><meta name="apple-mobile-web-app-status-bar-style" content="black">
+<title>喂招道场</title>
+<style>
+:root{color-scheme:dark;--bg:#12151a;--pn:#1a1f26;--ln:#2a313b;--tx:#e9e4d8;--dim:#9aa0a8;--ac:#d9a861;--ok:#7fbf7f;--no:#e07a6a}
+*{box-sizing:border-box;margin:0}
+body{background:var(--bg);color:var(--tx);font:20px/1.55 "PingFang SC","Microsoft YaHei UI","Microsoft YaHei","Noto Sans SC",sans-serif;min-height:100dvh;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+button,select,input{font:inherit;color:inherit;background:var(--pn);border:1px solid var(--ln);border-radius:12px;padding:8px 16px}
+button{cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation;min-height:46px}button:hover{border-color:var(--ac)}
+button.on,button.pri{background:var(--ac);color:#17130b;border-color:var(--ac)}
+button:disabled{opacity:.4}
+:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
+header{position:sticky;top:0;z-index:2;background:var(--bg);border-bottom:1px solid var(--ln);padding:10px 16px 0}
+.top{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
+h1{font-size:24px;font-weight:600}#stat{color:var(--dim);font-size:16px}
+nav{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding:10px 0}nav::-webkit-scrollbar{display:none}nav button{flex:none;font-size:18px}
+main{max-width:760px;margin:0 auto;padding:16px}
+.card{background:var(--pn);border:1px solid var(--ln);border-radius:16px;padding:20px;display:flex;flex-direction:column;gap:12px}
+.lab{color:var(--dim);font-size:15px}
+.big{font-size:30px;font-weight:600;line-height:1.3}
+.en{font-family:Georgia,"Times New Roman",serif}
+.ipa{color:var(--ac);font-size:22px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.grid button{font-size:22px;padding:14px 8px}
+.good{border-color:var(--ok)!important;color:var(--ok)}.bad{border-color:var(--no)!important;color:var(--no)}
+.note{color:var(--dim);font-size:17px}
+.rate button{flex:1;min-width:0;font-size:17px;padding:8px 4px}
+.line{border-top:1px solid var(--ln);padding-top:14px;margin-top:4px}
+.mark{font-size:22px;line-height:1.45}
+.filler{background:var(--no);color:#17130b;border-radius:4px;padding:0 3px}
+#msg{color:var(--ac);min-height:1.4em;font-size:17px;margin:10px 0}
+table{width:100%;border-collapse:collapse;font-size:18px}td{padding:10px 6px;border-bottom:1px solid var(--ln);vertical-align:top}td small{color:var(--dim)}
+.empty{text-align:center;color:var(--dim);padding:30px 10px}
+@media(max-width:600px){body{font-size:18px}.big{font-size:26px}.grid button{font-size:19px}}
+</style></head><body>
+<header><div class="top"><h1>喂招道场</h1><span id="stat"></span></div>
+<nav id="tabs"><button data-t="cards" class="on">今日卡</button><button data-t="listen">听音辨词</button><button data-t="script">主持稿跟读</button><button data-t="list">词表</button><button data-t="set">设置</button></nav></header>
+<main><div id="msg" role="status"></div><div id="view"></div></main>
+<script src="fsrs.umd.js"></script>
+<script src="data.js"></script>
+<script>
+(function(){
+"use strict";
+var D=window.DOJO, F=window.FSRS, KEY="dojo.v1", NEW_PER_DAY=10;
+var view=document.getElementById("view"), msg=document.getElementById("msg");
+function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
+function say(t){msg.textContent=t||""}
+function today(){var d=new Date();return d.getFullYear()+"-"+(d.getMonth()+1)+"-"+d.getDate()}
+
+/* ---------- 存储 ---------- */
+var S;
+try{S=JSON.parse(localStorage.getItem(KEY))||{}}catch(e){S={}}
+S.cards=S.cards||{};S.days=S.days||{};S.newDone=S.newDone||{};S.rate=S.rate||0.9;S.voice=S.voice||"";
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+function markDay(){var t=today();S.days[t]=(S.days[t]||0)+1;save();stat()}
+function streak(){var n=0,d=new Date();if(!S.days[today()])d.setDate(d.getDate()-1);
+  for(;;){var k=d.getFullYear()+"-"+(d.getMonth()+1)+"-"+d.getDate();if(S.days[k]){n++;d.setDate(d.getDate()-1)}else break}return n}
+function stat(){document.getElementById("stat").textContent="连续 "+streak()+" 天 · 今日 "+(S.days[today()]||0)+" 题"}
+
+/* ---------- 发音（浏览器自带，美式） ---------- */
+var voices=[],PREF=["Aaron","Alex","Evan","Nathan","Tom","Fred","Microsoft Andrew","Microsoft Guy","Microsoft Christopher","Google US English","Samantha"];
+function loadVoices(){voices=(speechSynthesis.getVoices()||[]).filter(function(v){return /^en[-_]US/i.test(v.lang)})}
+function pickVoice(){if(!voices.length)loadVoices();
+  if(S.voice){for(var i=0;i<voices.length;i++)if(voices[i].name===S.voice)return voices[i]}
+  for(var p=0;p<PREF.length;p++)for(var j=0;j<voices.length;j++)if(voices[j].name.indexOf(PREF[p])===0)return voices[j];
+  return voices[0]||null}
+function speak(text,slow){if(!text||!window.speechSynthesis)return;speechSynthesis.cancel();
+  var u=new SpeechSynthesisUtterance(text);u.lang="en-US";var v=pickVoice();if(v)u.voice=v;u.rate=slow?0.65:S.rate;speechSynthesis.speak(u)}
+if(window.speechSynthesis){loadVoices();speechSynthesis.onvoiceschanged=loadVoices}
+
+/* ---------- 卡片与复习（FSRS） ---------- */
+var f=F.fsrs({enable_fuzz:true});
+function allItems(){var a=[];D.fixes.forEach(function(x){a.push({id:x.id,kind:"fix",x:x})});D.words.forEach(function(x){a.push({id:x.id,kind:"word",x:x})});return a}
+function getCard(id){var c=S.cards[id];if(!c)return null;c.due=new Date(c.due);if(c.last_review)c.last_review=new Date(c.last_review);return c}
+function queue(){var now=new Date(),due=[],fresh=[],t=today(),used=S.newDone[t]||0;
+  allItems().forEach(function(it){var c=getCard(it.id);if(!c)fresh.push(it);else if(c.due<=now)due.push(it)});
+  due.sort(function(a,b){return getCard(a.id).due-getCard(b.id).due});
+  return due.concat(fresh.slice(0,Math.max(0,NEW_PER_DAY-used)))}
+function grade(id,g){var now=new Date(),c=getCard(id),isNew=!c;if(!c)c=F.createEmptyCard(now);
+  var r=f.next(c,now,g);S.cards[id]=r.card;if(isNew){var t=today();S.newDone[t]=(S.newDone[t]||0)+1}markDay();save()}
+
+var curItem=null;
+function renderCards(){var q=queue();say("");
+  if(!q.length){var next=null;Object.keys(S.cards).forEach(function(k){var c=getCard(k);if(!next||c.due<next)next=c.due});
+    view.innerHTML='<div class="card empty"><div class="big">今天的卡都过完了</div><div class="note">'+(next?"下一张在 "+next.toLocaleString("zh-CN",{month:"numeric",day:"numeric",hour:"2-digit",minute:"2-digit"})+" 到期。":"")+'可以去「听音辨词」或「主持稿跟读」再练一会儿。</div></div>';return}
+  curItem=q[0];var x=curItem.x,h='<div class="card"><div class="lab">还剩 '+q.length+' 张 · '+(curItem.kind==="fix"?"弱词→强词":"认词")+'</div>';
+  if(curItem.kind==="fix"){h+='<div class="lab">'+esc(x.ctx)+'，旧说法：</div><div class="big en" style="color:var(--dim);text-decoration:line-through">'+esc(x.front)+'</div><div class="note">先自己说出更好的说法，再看答案。</div>'}
+  else{h+='<div class="big en">'+esc(x.w)+'</div><div class="row"><button id="pw">🔊 听</button></div><div class="note">先想：意思是什么、怎么读，再看答案。</div>'}
+  h+='<div id="ans" hidden></div><button class="pri" id="show">看答案</button></div>';view.innerHTML=h;
+  var pw=document.getElementById("pw");if(pw)pw.onclick=function(){speak(x.w)};
+  document.getElementById("show").onclick=showAns}
+function showAns(){var x=curItem.x,a=document.getElementById("ans"),h="";
+  if(curItem.kind==="fix"){h='<div class="lab">更好的说法</div><div class="big en" style="color:var(--ac)">'+esc(x.back)+'</div>'+(x.say?'<div class="en" style="font-size:22px">'+esc(x.say)+'</div><div class="row"><button data-s="1">🔊 听</button><button data-s="2">🐢 慢速</button></div>':"")+'<div class="note">'+esc(x.note)+'</div>'}
+  else{h='<div class="ipa">'+esc(x.ipa)+'</div><div style="font-size:24px">'+esc(x.zh)+'</div><div class="en" style="font-size:21px">'+esc(x.ex)+'</div><div class="row"><button data-s="1">🔊 听例句</button><button data-s="2">🐢 慢速</button></div>'}
+  h+='<div class="lab">记得怎么样？</div><div class="row rate"><button data-g="1">忘了</button><button data-g="2">有点难</button><button data-g="3">记得</button><button data-g="4">很轻松</button></div>';
+  a.innerHTML=h;a.hidden=false;document.getElementById("show").remove();
+  var txt=curItem.kind==="fix"?x.say:x.ex;
+  a.querySelectorAll("[data-s]").forEach(function(b){b.onclick=function(){speak(txt,b.dataset.s==="2")}});
+  a.querySelectorAll("[data-g]").forEach(function(b){b.onclick=function(){grade(curItem.id,+b.dataset.g);renderCards()}});
+  if(txt)speak(txt)}
+
+/* ---------- 听音辨词 ---------- */
+var L={ok:0,n:0,cur:null};
+function wordByW(w){for(var i=0;i<D.words.length;i++)if(D.words[i].w===w)return D.words[i];return null}
+function shuffle(a){for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1)),t=a[i];a[i]=a[j];a[j]=t}return a}
+function renderListen(){say("");var t=D.words[Math.floor(Math.random()*D.words.length)];
+  if(L.cur&&D.words.length>1&&t===L.cur)return renderListen();L.cur=t;
+  var opts=[t.w];D.pairs.forEach(function(p){if(p.indexOf(t.w)>=0)p.forEach(function(w){if(opts.indexOf(w)<0&&wordByW(w))opts.push(w)})});
+  shuffle(D.words.map(function(x){return x.w})).forEach(function(w){if(opts.length<4&&opts.indexOf(w)<0)opts.push(w)});
+  opts=shuffle(opts.slice(0,4));
+  var h='<div class="card"><div class="lab">本轮 '+L.ok+' / '+L.n+' · 听声音，选是哪个词</div><div class="row"><button class="pri" id="again">🔊 再听</button><button id="slow">🐢 慢速</button></div><div class="grid">';
+  opts.forEach(function(w){h+='<button class="en" data-w="'+esc(w)+'">'+esc(w)+'</button>'});
+  h+='</div><div id="res"></div></div>';view.innerHTML=h;
+  document.getElementById("again").onclick=function(){speak(t.w)};document.getElementById("slow").onclick=function(){speak(t.w,true)};
+  view.querySelectorAll("[data-w]").forEach(function(b){b.onclick=function(){answer(b)}});
+  setTimeout(function(){speak(t.w)},250)}
+function answer(b){var t=L.cur,right=b.dataset.w===t.w;L.n++;if(right)L.ok++;markDay();
+  view.querySelectorAll("[data-w]").forEach(function(x){x.disabled=true;if(x.dataset.w===t.w)x.classList.add("good")});if(!right)b.classList.add("bad");
+  var h='<div class="line"><div class="big en">'+(right?"✓ ":"✗ ")+esc(t.w)+'</div><div class="ipa">'+esc(t.ipa)+'</div><div style="font-size:22px">'+esc(t.zh)+'</div><div class="en" style="font-size:20px">'+esc(t.ex)+'</div>';
+  if(!right){var o=wordByW(b.dataset.w);if(o)h+='<div class="note">你选的 <span class="en">'+esc(o.w)+'</span> '+esc(o.ipa)+'：'+esc(o.zh)+'</div><div class="row"><button id="cmp">🔊 两个对比听</button></div>'}
+  h+='<div class="row" style="margin-top:8px"><button data-s="ex">🔊 听例句</button><button class="pri" id="nx">下一题</button></div></div>';
+  document.getElementById("res").innerHTML=h;
+  view.querySelector('[data-s="ex"]').onclick=function(){speak(t.ex)};
+  var c=document.getElementById("cmp");if(c)c.onclick=function(){speak(t.w+". "+b.dataset.w+". "+t.w+". "+b.dataset.w,true)};
+  document.getElementById("nx").onclick=renderListen}
+
+/* ---------- 主持稿跟读 ---------- */
+var SR=window.SpeechRecognition||window.webkitSpeechRecognition, rec=null, chunks=[], recLine=-1, myAudio={};
+var FILLER=/\b(u+h+|u+m+|e+r+m*|you know|okay|ok|like|so+ yeah)\b/gi;
+function renderScript(){say("");var sc=D.scripts[0],h='<div class="card"><div class="big">'+esc(sc.title)+'</div><div class="note">‖ 是停顿，大写是重音。每句：先听，再录音回放对比；「检查填空词」会把你说的写出来，标出 uh、you know、okay。</div><div class="row"><button class="pri" id="all">🔊 整段听</button></div>';
+  sc.lines.forEach(function(l,i){h+='<div class="line"><div class="mark en">'+esc(l.mark)+'</div><div class="note">'+esc(l.tip)+'</div><div class="row"><button data-p="'+i+'">🔊 听</button><button data-sl="'+i+'">🐢 慢速</button><button data-r="'+i+'">● 录音</button><button data-pl="'+i+'" '+(myAudio[i]?"":"disabled")+'>▶ 听我的</button>'+(SR?'<button data-c="'+i+'">检查填空词</button>':"")+'</div><div id="out'+i+'" class="note"></div></div>'});
+  if(!SR)h+='<div class="note">这个浏览器不支持语音转文字，填空词检查请用电脑上的 Chrome。录音回放照常能用。</div>';
+  h+='</div>';view.innerHTML=h;
+  document.getElementById("all").onclick=function(){speak(sc.lines.map(function(l){return l.en}).join(" "))};
+  view.querySelectorAll("[data-p]").forEach(function(b){b.onclick=function(){speak(sc.lines[+b.dataset.p].en)}});
+  view.querySelectorAll("[data-sl]").forEach(function(b){b.onclick=function(){speak(sc.lines[+b.dataset.sl].en,true)}});
+  view.querySelectorAll("[data-r]").forEach(function(b){b.onclick=function(){toggleRec(+b.dataset.r,b)}});
+  view.querySelectorAll("[data-pl]").forEach(function(b){b.onclick=function(){var a=myAudio[+b.dataset.pl];if(a){a.currentTime=0;a.play()}}});
+  view.querySelectorAll("[data-c]").forEach(function(b){b.onclick=function(){check(+b.dataset.c,b)}})}
+function toggleRec(i,btn){
+  if(rec&&rec.state==="recording"){rec.stop();return}
+  if(!navigator.mediaDevices||!window.MediaRecorder){say("这个浏览器不支持录音。");return}
+  navigator.mediaDevices.getUserMedia({audio:true}).then(function(st){
+    chunks=[];recLine=i;rec=new MediaRecorder(st);
+    rec.ondataavailable=function(e){if(e.data.size)chunks.push(e.data)};
+    rec.onstop=function(){st.getTracks().forEach(function(t){t.stop()});var blob=new Blob(chunks,{type:rec.mimeType||"audio/webm"});
+      myAudio[recLine]=new Audio(URL.createObjectURL(blob));btn.textContent="● 录音";btn.classList.remove("on");
+      var pl=view.querySelector('[data-pl="'+recLine+'"]');if(pl)pl.disabled=false;markDay();say("录好了，点「听我的」和原声对比。")};
+    rec.start();btn.textContent="■ 停";btn.classList.add("on");say("在录音，说完点「停」。")
+  }).catch(function(){say("没拿到麦克风权限。请在浏览器设置里允许这个网页用麦克风。")})}
+function check(i,btn){var out=document.getElementById("out"+i),r=new SR();r.lang="en-US";r.interimResults=false;r.maxAlternatives=1;
+  btn.disabled=true;out.textContent="请说这一句……";
+  r.onresult=function(e){var t=e.results[0][0].transcript,n=(t.match(FILLER)||[]).length;
+    out.innerHTML='<span class="en">'+esc(t).replace(FILLER,function(m){return'<span class="filler">'+m+'</span>'})+'</span><br>填空词 '+n+' 个'+(n?"，下次在那里停一拍。":"，干净。")+' <small>（识别器有时会漏掉 uh，录音回放最准）</small>';markDay()};
+  r.onerror=function(e){out.textContent="没听清（"+e.error+"），再试一次。"};
+  r.onend=function(){btn.disabled=false};
+  try{r.start()}catch(e){btn.disabled=false;out.textContent="语音识别没能启动。"}}
+
+/* ---------- 词表 ---------- */
+function renderList(){say("");var h='<div class="card"><div class="lab">内容版本：'+esc(D.version)+'</div><div class="lab">弱词→强词</div><table>';
+  D.fixes.forEach(function(x){h+='<tr><td><small>'+esc(x.front)+'</small><br><span class="en">'+esc(x.back)+'</span></td><td style="width:60px">'+(x.say?'<button data-t="'+esc(x.say)+'">🔊</button>':"")+'</td></tr>'});
+  h+='</table><div class="lab" style="margin-top:10px">词汇</div><table>';
+  D.words.forEach(function(x){h+='<tr><td><span class="en" style="font-size:21px">'+esc(x.w)+'</span> <span class="ipa" style="font-size:17px">'+esc(x.ipa)+'</span><br><small>'+esc(x.zh)+'</small></td><td style="width:60px"><button data-t="'+esc(x.w)+'">🔊</button></td></tr>'});
+  h+='</table></div>';view.innerHTML=h;
+  view.querySelectorAll("[data-t]").forEach(function(b){b.onclick=function(){speak(b.dataset.t)}})}
+
+/* ---------- 设置 ---------- */
+function renderSet(){say("");loadVoices();var cur=pickVoice(),h='<div class="card"><div class="lab">朗读声音（美式）</div><select id="vs">';
+  if(!voices.length)h+='<option>这台设备没有美式声音</option>';
+  voices.forEach(function(v){h+='<option'+(cur&&v.name===cur.name?" selected":"")+'>'+esc(v.name)+'</option>'});
+  h+='</select><div class="row"><button id="tv">试听</button></div><div class="lab">语速：<span id="rv">'+S.rate.toFixed(2)+'</span></div><input id="rt" type="range" min="0.6" max="1.2" step="0.05" value="'+S.rate+'">';
+  h+='<div class="note">手机上用：Safari 打开本页 → 分享 → 「添加到主屏幕」。进度存在这台设备上，手机和电脑各记各的。</div><div class="row"><button id="rs">清空复习进度</button></div></div>';view.innerHTML=h;
+  document.getElementById("vs").onchange=function(e){S.voice=e.target.value;save()};
+  document.getElementById("tv").onclick=function(){speak("Hey friends, great to see you.")};
+  document.getElementById("rt").oninput=function(e){S.rate=+e.target.value;document.getElementById("rv").textContent=S.rate.toFixed(2);save()};
+  document.getElementById("rs").onclick=function(){if(confirm("清空全部复习进度？连续天数会保留。")){S.cards={};S.newDone={};save();say("已清空复习进度。")}}}
+
+/* ---------- 切换 ---------- */
+var R={cards:renderCards,listen:renderListen,script:renderScript,list:renderList,set:renderSet};
+document.querySelectorAll("#tabs button").forEach(function(b){b.onclick=function(){
+  document.querySelectorAll("#tabs button").forEach(function(x){x.classList.toggle("on",x===b)});
+  if(window.speechSynthesis)speechSynthesis.cancel();R[b.dataset.t]()}});
+stat();renderCards();
+})();
+</script>
+</body></html>
