@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow"><meta name="theme-color" content="#12151a">
-<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest?v=6"><link rel="icon" href="icon-192.png?v=6"><link rel="apple-touch-icon" href="apple-touch-icon.png?v=6">
 <meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="英语道场"><meta name="apple-mobile-web-app-status-bar-style" content="black">
 <title>英语道场</title>
 <style>
@@ -56,13 +56,23 @@ main{max-width:760px;margin:0 auto;padding:16px}
 .tag{display:inline-block;font-size:13px;padding:1px 8px;border-radius:10px;background:var(--ac);color:#17130b;margin-right:6px;vertical-align:2px}.tag.c{background:var(--ln);color:var(--tx)}
 table{width:100%;border-collapse:collapse;font-size:18px}td{padding:10px 6px;border-bottom:1px solid var(--ln);vertical-align:top}td small{color:var(--dim)}
 .empty{text-align:center;color:var(--dim);padding:30px 10px}
+nav button.gtab,button.gtab{border-color:var(--ac);color:var(--ac);font-weight:600}nav button.gtab.on{color:#17130b}
+.gwrap{position:relative;border-radius:16px;overflow:hidden;border:1px solid var(--ln);background:#0e1116}
+.gprompt{min-height:64px;padding:10px 14px;background:#1a1f26;border-bottom:1px solid var(--ln);display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;font-size:20px}
+.gprompt s{color:var(--dim);font-family:Georgia,serif}.gl{color:var(--dim);font-size:15px;display:block;width:100%}.gline{font-family:Georgia,serif;font-size:20px;color:var(--tx);display:block;width:100%}.gen{font-family:Georgia,serif}
+.grow{display:flex;gap:8px;flex-wrap:wrap;align-items:center;width:100%}
+.gbtn{min-height:40px;padding:6px 12px;font-size:16px}.gpri{background:var(--ac);color:#17130b;border-color:var(--ac)}.gstart{font-size:24px;padding:12px 40px}
+#gcv{display:block;width:100%;height:min(68vh,620px);touch-action:none;cursor:crosshair}
+.gover{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:20px;text-align:center;background:rgba(14,17,22,.9)}
+.gover .gl{max-width:420px}.gt{font-size:30px;font-weight:700;color:var(--ac)}.gbig{font-size:64px;font-weight:700;color:var(--tx);line-height:1}
 @media(max-width:600px){body{font-size:18px}.big{font-size:26px}.grid button{font-size:19px}.hero b{font-size:22px}}
 </style></head><body>
 <header><div class="top"><h1>英语道场</h1><span id="stat"></span></div>
-<nav id="tabs"><button data-t="home" class="on">今日练习</button><button data-t="vocab">生词</button><button data-t="script">跟读模仿</button><button data-t="hear">静心精听</button><button data-t="talk">即兴接招</button><button data-t="set">设置</button></nav></header>
-<main><div id="flow"><div class="t"><div id="chips"></div><div class="bar"><i id="flowb"></i></div></div><button id="flown">跳过这关</button></div><div id="msg" role="status"></div><div id="view"></div></main>
-<script src="fsrs.umd.js?v=5"></script>
-<script src="data.js?v=5"></script>
+<nav id="tabs"><button data-t="game" class="gtab">🎮 坦克英语</button><button data-t="home" class="on">今日练习</button><button data-t="vocab">生词</button><button data-t="script">跟读模仿</button><button data-t="hear">静心精听</button><button data-t="talk">即兴接招</button><button data-t="set">设置</button></nav></header>
+<main><div id="flow"><div class="t"><div id="chips"></div><div class="bar"><i id="flowb"></i></div></div><button id="flown">跳过这关</button><button id="flowg" class="gtab">🎮 坦克英语</button></div><div id="msg" role="status"></div><div id="view"></div></main>
+<script src="fsrs.umd.js?v=6"></script>
+<script src="data.js?v=6"></script>
+<script src="game.js?v=6"></script>
 <script>
 (function(){
 "use strict";
@@ -114,11 +124,11 @@ function fdone(k){return S.fd&&S.fd.d===today()&&S.fd[k]}
 function flowTick(){if(!FLOW)return;FLOW.cnt++;var st=FLOW.steps[FLOW.i];if(FLOW.cnt>=st.need){if(!S.fd||S.fd.d!==today())S.fd={d:today()};S.fd[st.k]=1;save()}flowBar();if(FLOW.cnt===FLOW.steps[FLOW.i].need)say("这一关过了，点「下一关」继续。")}
 function saveStep(){var x={};x[today()]=FLOW.i;S.fi=x;save()}
 function flowNext(){if(!FLOW)return;FLOW.i++;FLOW.cnt=0;if(FLOW.i<FLOW.steps.length)saveStep();if(FLOW.i>=FLOW.steps.length){finish();return}goRaw(FLOW.steps[FLOW.i].k)}
-document.getElementById("flown").onclick=flowNext;
+document.getElementById("flown").onclick=flowNext;document.getElementById("flowg").onclick=function(){FLOW=null;goRaw("game")};
 function startFlow(at){FLOW={i:0,cnt:0,xp0:S.xp,steps:STEPS.slice()};if(!queue().length)FLOW.steps.shift();if(at)FLOW.i=Math.min(at,FLOW.steps.length-1);combo=0;goRaw(FLOW.steps[FLOW.i].k)}
 function finish(){var got=S.xp-FLOW.xp0,sts=FLOW.stars||0;FLOW=null;S.fi={};S.flowDone[today()]=(S.flowDone[today()]||0)+1;gain(30);save();flowBar();tab("home");say("");
-  view.innerHTML='<div class="card" style="text-align:center"><div class="count">🎉</div><div class="big">今日通关</div><div class="stars" style="font-size:34px">★ '+sts+'</div><div class="note">这一轮拿了 '+sts+' 颗星、'+(got+30)+' 分（含通关奖励 30），连续 '+streak()+' 天。</div>'+wk()+'<div class="row" style="justify-content:center"><button class="pri" id="again">再来一轮</button><button id="hm">回首页</button></div></div>';
-  document.getElementById("again").onclick=function(){startFlow()};document.getElementById("hm").onclick=homeDone}
+  view.innerHTML='<div class="card" style="text-align:center"><div class="count">🎉</div><div class="big">今日通关</div><div class="stars" style="font-size:34px">★ '+sts+'</div><div class="note">这一轮拿了 '+sts+' 颗星、'+(got+30)+' 分（含通关奖励 30），连续 '+streak()+' 天。</div>'+wk()+'<div class="row" style="justify-content:center"><button class="pri" id="again">再来一轮</button><button class="gtab" id="tg">🎮 玩坦克英语</button></div></div>';
+  document.getElementById("again").onclick=function(){startFlow()};document.getElementById("tg").onclick=function(){goRaw("game")}}
 function renderHome(){say("");FLOW=null;flowBar();if(!S.flowDone[today()]){startFlow((S.fi||{})[today()]||0);return}homeDone()}
 function homeDone(){var done=S.flowDone[today()]||0,q=queue().length,l=level();
   var h='<div class="card"><div class="hero"><div><b>🔥 '+streak()+'</b><span>连续天数</span></div><div><b>Lv'+l.n+'</b><span>'+esc(l.name)+' · 再 '+(300-l.into)+' 分升级</span></div><div><b>'+(done?"✓":"0/1")+'</b><span>今日通关</span></div></div>'+
@@ -343,11 +353,15 @@ function renderSet(){say("");loadVoices();var cur=pickVoice(),h='<div class="car
   document.getElementById("rt").oninput=function(e){S.rate=+e.target.value;document.getElementById("rv").textContent=S.rate.toFixed(2);save()};
   document.getElementById("rs").onclick=function(){if(confirm("清空全部复习进度？连续天数和积分会保留。")){S.cards={};S.newDone={};save();say("已清空复习进度。")}}}
 
+/* ---------- 坦克英语 ---------- */
+var API={D:D,esc:esc,speak:speak,SR:SR,listenOnce:listenOnce,matchScore:matchScore,gain:gain,markDay:markDay,S:S,save:save};
+function renderGame(){say("");view.innerHTML='<div id="gamebox"></div>';if(window.TankGame)TankGame.mount(document.getElementById("gamebox"),API);else view.innerHTML='<div class="card empty">游戏没加载出来，刷新一下页面。</div>'}
+
 /* ---------- 切换 ---------- */
-var R={home:renderHome,vocab:renderVocab,cards:renderCards,listen:renderListen,script:renderScript,hear:renderHear,talk:renderTalk,set:renderSet};
+var R={game:renderGame,home:renderHome,vocab:renderVocab,cards:renderCards,listen:renderListen,script:renderScript,hear:renderHear,talk:renderTalk,set:renderSet};
 var TABOF={cards:"vocab",listen:"vocab"};
 function tab(k){var t=FLOW?"home":(TABOF[k]||k);document.querySelectorAll("#tabs button").forEach(function(x){x.classList.toggle("on",x.dataset.t===t)})}
-function goRaw(k){tab(k);if(window.speechSynthesis)speechSynthesis.cancel();stopTalk();HT=null;flowBar();window.scrollTo(0,0);R[k]()}
+function goRaw(k){if(window.TankGame)TankGame.stop();if(k==="game")FLOW=null;tab(k);if(window.speechSynthesis)speechSynthesis.cancel();stopTalk();HT=null;flowBar();window.scrollTo(0,0);R[k]()}
 document.querySelectorAll("#tabs button").forEach(function(b){b.onclick=function(){FLOW=null;goRaw(b.dataset.t)}});
 stat();goRaw("home");
 })();
