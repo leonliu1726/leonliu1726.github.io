@@ -139,7 +139,7 @@ function onVis(){if(document.hidden&&running){running=false;cancelAnimationFrame
   root.querySelector("#gres").onclick=function(){root.querySelector("#gover").style.display="none";running=true;last=performance.now();raf=requestAnimationFrame(loop)}}}
 
 /* ---------- 挂载 ---------- */
-window.TankGame={
+window.TankGame={_g:function(){return G},
   mount:function(el,api){A=api;D=api.D;root=el;
     el.innerHTML='<div class="gwrap"><div id="gprompt" class="gprompt"></div><canvas id="gcv"></canvas><div id="gover" class="gover"></div></div>';
     cv=el.querySelector("#gcv");cx=cv.getContext("2d");size();
