@@ -39,7 +39,7 @@ main{max-width:760px;margin:0 auto;padding:16px}
 .hide{filter:blur(7px);user-select:none}
 #msg{color:var(--ac);font-size:17px;margin:0 0 10px}#msg:empty{display:none}
 #flow{display:none;background:#2b2519;border:1px solid var(--ac);border-radius:14px;padding:10px 14px;margin-bottom:12px;align-items:center;gap:10px;flex-wrap:wrap}
-#flow.on{display:flex}#flow .t{flex:1;min-width:180px;font-size:17px}
+#flow.on{display:flex}#flow .t{flex:1;min-width:200px;font-size:17px}#chips{display:flex;gap:6px;flex-wrap:wrap}#chips button{min-height:38px;padding:4px 10px;font-size:16px}#chips button.dn{color:var(--ok);border-color:var(--ok)}
 .bar{height:8px;background:var(--ln);border-radius:4px;overflow:hidden;margin-top:6px}.bar i{display:block;height:100%;background:var(--ac);transition:width .4s}
 .start{font-size:26px;padding:18px;border-radius:16px}
 .path{list-style:none;padding:0;display:flex;flex-direction:column;gap:8px}
@@ -60,9 +60,9 @@ table{width:100%;border-collapse:collapse;font-size:18px}td{padding:10px 6px;bor
 </style></head><body>
 <header><div class="top"><h1>英语道场</h1><span id="stat"></span></div>
 <nav id="tabs"><button data-t="home" class="on">今日练习</button><button data-t="vocab">生词</button><button data-t="script">跟读模仿</button><button data-t="hear">静心精听</button><button data-t="talk">即兴接招</button><button data-t="set">设置</button></nav></header>
-<main><div id="flow"><div class="t"><span id="flowt"></span><div class="bar"><i id="flowb"></i></div></div><button id="flown">跳过这步</button></div><div id="msg" role="status"></div><div id="view"></div></main>
-<script src="fsrs.umd.js"></script>
-<script src="data.js"></script>
+<main><div id="flow"><div class="t"><div id="chips"></div><div class="bar"><i id="flowb"></i></div></div><button id="flown">跳过这关</button></div><div id="msg" role="status"></div><div id="view"></div></main>
+<script src="fsrs.umd.js?v=3"></script>
+<script src="data.js?v=3"></script>
 <script>
 (function(){
 "use strict";
@@ -106,23 +106,27 @@ var STEPS=[{k:"cards",name:"记词卡",need:5,tip:"5 张：旧说法换强说法
 var FLOW=null;
 function flowBar(){var f=document.getElementById("flow");if(!FLOW){f.classList.remove("on");return}
   var s=FLOW.steps[FLOW.i];f.classList.add("on");
-  document.getElementById("flowt").textContent="第 "+(FLOW.i+1)+"/"+FLOW.steps.length+" 关 · "+s.name+" "+Math.min(FLOW.cnt,s.need)+"/"+s.need;
+  var ch=document.getElementById("chips");ch.innerHTML=FLOW.steps.map(function(x,j){return'<button data-j="'+j+'" class="'+(j===FLOW.i?"on":fdone(x.k)?"dn":"")+'">'+(fdone(x.k)&&j!==FLOW.i?"✓ ":"")+esc(x.name)+(j===FLOW.i?" "+Math.min(FLOW.cnt,s.need)+"/"+s.need:"")+'</button>'}).join("");
+  ch.querySelectorAll("[data-j]").forEach(function(b){b.onclick=function(){FLOW.i=+b.dataset.j;FLOW.cnt=0;saveStep();goRaw(FLOW.steps[FLOW.i].k)}});
   document.getElementById("flowb").style.width=Math.round((FLOW.i+Math.min(FLOW.cnt,s.need)/s.need)/FLOW.steps.length*100)+"%";
   document.getElementById("flown").textContent=FLOW.cnt>=s.need?"下一关 →":"跳过这关"}
-function flowTick(){if(!FLOW)return;FLOW.cnt++;flowBar();if(FLOW.cnt===FLOW.steps[FLOW.i].need)say("这一关过了，点「下一关」继续。")}
-function flowNext(){if(!FLOW)return;FLOW.i++;FLOW.cnt=0;if(FLOW.i>=FLOW.steps.length){finish();return}goRaw(FLOW.steps[FLOW.i].k)}
+function fdone(k){return S.fd&&S.fd.d===today()&&S.fd[k]}
+function flowTick(){if(!FLOW)return;FLOW.cnt++;var st=FLOW.steps[FLOW.i];if(FLOW.cnt>=st.need){if(!S.fd||S.fd.d!==today())S.fd={d:today()};S.fd[st.k]=1;save()}flowBar();if(FLOW.cnt===FLOW.steps[FLOW.i].need)say("这一关过了，点「下一关」继续。")}
+function saveStep(){var x={};x[today()]=FLOW.i;S.fi=x;save()}
+function flowNext(){if(!FLOW)return;FLOW.i++;FLOW.cnt=0;if(FLOW.i<FLOW.steps.length)saveStep();if(FLOW.i>=FLOW.steps.length){finish();return}goRaw(FLOW.steps[FLOW.i].k)}
 document.getElementById("flown").onclick=flowNext;
-function startFlow(){FLOW={i:0,cnt:0,xp0:S.xp,steps:STEPS.slice()};if(!queue().length)FLOW.steps.shift();combo=0;goRaw(FLOW.steps[0].k)}
-function finish(){var got=S.xp-FLOW.xp0;FLOW=null;S.flowDone[today()]=(S.flowDone[today()]||0)+1;gain(30);save();flowBar();tab("home");say("");
+function startFlow(at){FLOW={i:0,cnt:0,xp0:S.xp,steps:STEPS.slice()};if(!queue().length)FLOW.steps.shift();if(at)FLOW.i=Math.min(at,FLOW.steps.length-1);combo=0;goRaw(FLOW.steps[FLOW.i].k)}
+function finish(){var got=S.xp-FLOW.xp0;FLOW=null;S.fi={};S.flowDone[today()]=(S.flowDone[today()]||0)+1;gain(30);save();flowBar();tab("home");say("");
   view.innerHTML='<div class="card" style="text-align:center"><div class="count">🎉</div><div class="big">今日通关</div><div class="note">这一轮拿了 '+(got+30)+' 分（含通关奖励 30），连续 '+streak()+' 天。</div>'+wk()+'<div class="row" style="justify-content:center"><button class="pri" id="again">再来一轮</button><button id="hm">回首页</button></div></div>';
-  document.getElementById("again").onclick=startFlow;document.getElementById("hm").onclick=renderHome}
-function renderHome(){say("");FLOW=null;flowBar();var done=S.flowDone[today()]||0,q=queue().length,l=level();
+  document.getElementById("again").onclick=function(){startFlow()};document.getElementById("hm").onclick=homeDone}
+function renderHome(){say("");FLOW=null;flowBar();if(!S.flowDone[today()]){startFlow((S.fi||{})[today()]||0);return}homeDone()}
+function homeDone(){var done=S.flowDone[today()]||0,q=queue().length,l=level();
   var h='<div class="card"><div class="hero"><div><b>🔥 '+streak()+'</b><span>连续天数</span></div><div><b>Lv'+l.n+'</b><span>'+esc(l.name)+' · 再 '+(300-l.into)+' 分升级</span></div><div><b>'+(done?"✓":"0/1")+'</b><span>今日通关</span></div></div>'+
-  '<div class="big">'+(done?"今天已通关，想再来一轮？":"今天 5 关，10 分钟")+'</div><ul class="path">';
+  '<div class="big">今天已通关 🎉</div><ul class="path">';
   STEPS.forEach(function(s,i){var skip=s.k==="cards"&&!q;h+='<li class="'+(done?"done":i===0?"now":"")+'"><i>'+(done?"✓":i+1)+'</i><span>'+esc(s.name)+'<small>'+(skip?"今天没到期的卡，自动跳过":esc(s.tip))+'</small></span></li>'});
   var nw=D.talks.filter(function(t){return t.kind==="news"})[0];
-  h+='</ul><button class="pri start" id="go">'+(done?"再来一轮":"开始")+'</button>'+(nw?'<div class="note">本周精听：'+esc(nw.who)+'，'+esc(nw.date)+'</div>':"")+wk()+'</div>';
-  view.innerHTML=h;document.getElementById("go").onclick=startFlow}
+  h+='</ul><button class="pri start" id="go">再来一轮</button>'+(nw?'<div class="note">本周精听：'+esc(nw.who)+'，'+esc(nw.date)+'</div>':"")+wk()+'</div>';
+  view.innerHTML=h;document.getElementById("go").onclick=function(){startFlow()}}
 function wk(){var n=0,c=0,d=new Date();for(var i=0;i<7;i++){var k=dkey(d);if(S.fill[k]){n+=S.fill[k].n;c+=S.fill[k].c}d.setDate(d.getDate()-1)}
   return c?'<div class="note">近 7 天开口 '+c+' 次，平均每次填空词 '+(n/c).toFixed(1)+' 个。目标：0。</div>':'<div class="note">道场会记下你每次开口里的 uh、you know、okay，看着它降到 0。</div>'}
 
@@ -281,10 +285,10 @@ function renderTalk(){say("");stopTalk();if(stepDone())return doneCard();
   var pool=D.impromptu;if(!pool.length){view.innerHTML='<div class="card empty">还没有题目。</div>';return}
   var t=pool[Math.floor(Math.random()*pool.length)];if(TQ&&pool.length>1&&t===TQ)return renderTalk();TQ=t;
   view.innerHTML='<div class="card"><div class="lab">硅谷听众问你：</div><div class="big en">'+esc(t.q)+'</div><div class="row"><button id="hq">🔊 听问题</button><button id="nq">换一题</button></div>'+
-  '<div class="note">答法：一句结论，一个理由或例子，一句收尾，说完就停。30 秒以内。</div>'+
-  (SR?'<button class="pri start" id="ready">准备好了</button>':'<div class="note">这个浏览器不能听写，可以先看示范答法，自己说一遍。</div><button class="pri" id="model">看示范答法</button>')+'<div id="tbox"></div></div>';
+  '<div class="note">一句结论，一个理由，一句收尾，说完点「说完了」。想不出词就停一拍，别说 uh。</div>'+
+  (SR?'<button class="pri start" id="ready">🎤 开始说</button>':'<div class="note">这个浏览器不能听写，可以先看示范答法，自己说一遍。</div><button class="pri" id="model">看示范答法</button>')+'<div id="tbox"></div></div>';
   document.getElementById("hq").onclick=function(){speak(t.q)};document.getElementById("nq").onclick=renderTalk;
-  var r=document.getElementById("ready");if(r)r.onclick=countdown;var m=document.getElementById("model");if(m)m.onclick=function(){showModel(document.getElementById("tbox"));flowTick()};
+  var r=document.getElementById("ready");if(r)r.onclick=function(){r.remove();if(window.speechSynthesis)speechSynthesis.cancel();talkNow(document.getElementById("tbox"))};var m=document.getElementById("model");if(m)m.onclick=function(){showModel(document.getElementById("tbox"));flowTick()};
   setTimeout(function(){speak(t.q)},250)}
 function countdown(){var box=document.getElementById("tbox"),n=3;document.getElementById("ready").remove();if(window.speechSynthesis)speechSynthesis.cancel();
   box.innerHTML='<div class="note">先停一拍，想好第一句再开口。</div><div class="count" id="cd">3</div>';

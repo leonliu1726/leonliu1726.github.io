@@ -1,6 +1,6 @@
 // 英语道场 · 内容（每节喂招后由 Claude 更新；只加不删，改动写在 version）
 window.DOJO = {
-  version: "2026-12-24 · 第二版（英语道场）",
+  version: "2026-12-24 · 第三版（打开即练）",
 
   // 弱词→强词：front 是旧说法，back 是强说法，say 是整句示范（会朗读）
   fixes: [
