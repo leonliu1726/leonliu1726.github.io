@@ -324,7 +324,7 @@ function renderSet(){say("");loadVoices();var cur=pickVoice(),h='<div class="car
 /* ---------- 切换 ---------- */
 var R={home:renderHome,vocab:renderVocab,cards:renderCards,listen:renderListen,script:renderScript,hear:renderHear,talk:renderTalk,set:renderSet};
 var TABOF={cards:"vocab",listen:"vocab"};
-function tab(k){var t=TABOF[k]||k;document.querySelectorAll("#tabs button").forEach(function(x){x.classList.toggle("on",x.dataset.t===t)})}
+function tab(k){var t=FLOW?"home":(TABOF[k]||k);document.querySelectorAll("#tabs button").forEach(function(x){x.classList.toggle("on",x.dataset.t===t)})}
 function goRaw(k){tab(k);if(window.speechSynthesis)speechSynthesis.cancel();stopTalk();HT=null;flowBar();window.scrollTo(0,0);R[k]()}
 document.querySelectorAll("#tabs button").forEach(function(b){b.onclick=function(){FLOW=null;goRaw(b.dataset.t)}});
 stat();goRaw("home");
