@@ -1,6 +1,6 @@
-// 喂招道场 · 内容（每节喂招后由 Claude 更新；只加不删，改动写在 version）
+// 英语道场 · 内容（每节喂招后由 Claude 更新；只加不删，改动写在 version）
 window.DOJO = {
-  version: "2026-12-24 · 第一节",
+  version: "2026-12-24 · 第二版（英语道场）",
 
   // 弱词→强词：front 是旧说法，back 是强说法，say 是整句示范（会朗读）
   fixes: [
@@ -56,6 +56,86 @@ window.DOJO = {
         { en: "So tonight, let's talk about something completely irrelevant... to tech.", mark: "So TONIGHT, ‖ let's talk about something completely irRELevant ‖ … to TECH.", tip: "irrelevant 后停半拍，等笑声。" },
         { en: "Being human.", mark: "BEING ‖ HUman.", tip: "放慢加重，说完就停，不加尾巴。" }
       ]
+    },
+    {
+      title: "介绍嘉宾（示范稿，下节课换成你的真人真事）",
+      lines: [
+        { en: "Now, a friend I trust.", mark: "NOW, ‖ a FRIEND I TRUST.", tip: "短句开场，停一拍，让大家把注意力转过来。" },
+        { en: "Kevin builds AI agents at a startup in Palo Alto.", mark: "KEVin builds A-I AGents ‖ at a startup in Palo ALto.", tip: "名字、做什么、在哪里，一句说完。" },
+        { en: "He teaches machines to think... and he still calls his mom every Sunday.", mark: "He teaches MAchines to THINK ‖ … and he still calls his MOM ‖ every SUNday.", tip: "前半句讲成就，停半拍，后半句讲人情味。" },
+        { en: "Please welcome Kevin.", mark: "Please WELcome ‖ KEVin.", tip: "名字最后说，声音往上提，然后带头鼓掌。" }
+      ]
     }
+  ],
+
+
+  // 名家与科技大佬：视频来自官方来源，台词只摘短句（核对过原文）
+  // kind: "news" = 最近的科技讲话（每周更新，新的放最前面）；"classic" = 名家演讲（跟读模仿用）
+  talks: [
+    {
+      id: "t2026-12-13-amodei", kind: "news", date: "2026-12-13",
+      who: "Dario Amodei（Anthropic CEO）", title: "60 Minutes 专访：AI 越来越快，连造它的人也没完全弄懂",
+      intro: "12 月 13 日，CBS《60 Minutes》主持人 Ross Douthat 专访做 Claude 的公司 Anthropic 的 CEO Dario Amodei。他讲了三件事：AI 进步会越滚越快；这些模型更像「长」出来的，人还没完全弄懂它们怎么工作；美国必须领先中国。听这一段，你同时拿到 AI 一线掌门人最新的说法。",
+      keys: [["snowball", "滚雪球，越滚越大"], ["stay ahead of", "保持领先"], ["grow vs. design", "长出来 vs. 设计出来"]],
+      video: { type: "link", url: "https://www.cbsnews.com/video/dario-amodei-anthropic-ai-60-minutes-video-2026-12-13/", label: "在 CBS 官网看原片" },
+      src: "https://www.cbsnews.com/news/anthropic-ceo-dario-amodei-on-promises-and-perils-of-ai-60-minutes-transcript/",
+      lines: [
+        { en: "It's a little bit more like growing a plant than it is like designing a bridge.", zh: "这有点像种一棵植物，而不像设计一座桥。" },
+        { en: "We don't know how they work, right?", zh: "我们并不知道它们是怎么运作的，对吧？" },
+        { en: "This thing really starts to snowball where the faster a thing is, the faster it makes the next thing.", zh: "这东西会像滚雪球：一样东西越快，它造出下一样东西就越快。" },
+        { en: "I absolutely believe that we have to stay ahead of China.", zh: "我绝对相信，我们必须领先中国。" }
+      ]
+    },
+    {
+      id: "c-pompeo-2020", kind: "classic", date: "2020-07-23",
+      who: "Mike Pompeo（时任美国国务卿）", title: "尼克松图书馆演讲：Communist China and the Free World's Future",
+      intro: "2020 年 7 月 23 日，蓬佩奥在加州尼克松总统图书馆发表对华政策演讲。你的声音榜样：低沉、轻松、句子短、有穿透力。跟读时学他句尾往下落、重音落在关键词上。",
+      keys: [["distrust and verify", "不信任，并且要核实（反用里根的 trust but verify）"], ["triumph over", "战胜"], ["tyranny", "暴政"]],
+      video: { type: "yt", id: "ieGNIQ3TOAo", label: "PBS NewsHour 官方视频" },
+      src: "https://www.pbs.org/newshour/world/watch-pompeo-declares-u-s-engagement-with-china-a-failure-at-nixon-library-speech",
+      lines: [
+        { en: "When it comes to the CCP, I say we must distrust and verify.", zh: "对中共，我说我们必须不信任，并且要核实。", mark: "When it comes to the C-C-P, ‖ I say we must DIStrust ‖ and VERify." },
+        { en: "The free world must triumph over this new tyranny.", zh: "自由世界必须战胜这种新的暴政。", mark: "The FREE world ‖ must TRIUMPH ‖ over this new TYranny." }
+      ]
+    },
+    {
+      id: "c-jobs-2005", kind: "classic", date: "2005-06-12",
+      who: "Steve Jobs", title: "斯坦福毕业典礼演讲：三个故事",
+      intro: "2005 年斯坦福毕业典礼，乔布斯讲了三个故事：把点连成线、爱与失去、死亡。语速慢，用词简单，停顿清楚，是练美音跟读最好的材料之一。",
+      keys: [["connect the dots", "把点连成线"], ["no big deal", "没什么大不了"], ["stay hungry", "保持饥渴，求知若饥"]],
+      video: { type: "yt", id: "jiHZqamCD8c", label: "Steve Jobs Archive 官方视频" },
+      src: "https://news.stanford.edu/stories/2005/06/youve-got-find-love-jobs-says",
+      lines: [
+        { en: "Today I want to tell you three stories from my life.", zh: "今天我想讲我人生中的三个故事。", mark: "TOday ‖ I want to tell you THREE STOries ‖ from my LIFE." },
+        { en: "That's it. No big deal. Just three stories.", zh: "就这些。没什么大不了。就三个故事。", mark: "That's IT. ‖ No big DEAL. ‖ Just three STOries." },
+        { en: "Again, you can't connect the dots looking forward.", zh: "再说一遍，往前看，你没法把点连成线。", mark: "aGAIN, ‖ you CAN'T connect the DOTS ‖ looking FORward." },
+        { en: "Your time is limited, so don't waste it living someone else's life.", zh: "你的时间有限，别浪费在过别人的人生上。", mark: "Your TIME is LIMited, ‖ so don't WASTE it ‖ living someone ELSE'S life." },
+        { en: "Stay hungry. Stay foolish.", zh: "求知若饥，虚心若愚。", mark: "Stay HUNGry. ‖ Stay FOOLish." }
+      ]
+    },
+    {
+      id: "c-obama-2017", kind: "classic", date: "2017-01-10",
+      who: "Barack Obama", title: "芝加哥告别演讲",
+      intro: "2017 年 1 月 10 日，奥巴马在芝加哥发表告别演讲。他的停顿和节奏是教科书级：短句、留白、重音清楚。主持时最值得学。",
+      keys: [["buckle", "（压力下）弯曲、垮掉"], ["give in to", "屈服于"], ["in real life", "在现实生活里"]],
+      video: { type: "yt", id: "QDyjUIsD-wQ", label: "奥巴马白宫档案官方视频" },
+      src: "https://obamawhitehouse.archives.gov/the-press-office/2017/01/10/remarks-president-farewell-address",
+      lines: [
+        { en: "If you're tired of arguing with strangers on the Internet, try talking with one of them in real life.", zh: "如果你吵网上的陌生人吵累了，就试试在现实里跟其中一个聊聊。", mark: "If you're TIRED of arguing with STRANgers on the INternet, ‖ try TALKing with one of them ‖ in REAL life." },
+        { en: "Democracy can buckle when we give in to fear.", zh: "当我们向恐惧屈服时，民主就会垮。", mark: "deMOCracy can BUCKle ‖ when we give in to FEAR." },
+        { en: "Yes, we can.", zh: "是的，我们能。", mark: "YES, ‖ we CAN." }
+      ]
+    }
+  ],
+  // 即兴接招：硅谷听众可能问的问题，ans 是示范答法（结论一句、理由一句、收尾一句）
+  impromptu: [
+    { q: "What brings you to Silicon Valley?", ans: "I came to listen. The future is being built right here. I want to see it with my own eyes." },
+    { q: "Why does a poet care about AI?", ans: "Poets have always asked what it means to be human. AI makes that question urgent. So this is my job now." },
+    { q: "What's one thing AI will never replace?", ans: "Presence. A machine can write a poem, but it can't sit with you at dinner. That still matters." },
+    { q: "How is the AI scene in China different from here?", ans: "China moves fast on open models and cheap deployment. America leads at the frontier. The two sides should keep talking." },
+    { q: "Tell us about your poetry society.", ans: "We started as a small circle in 2017. Now we meet almost every month in Toronto. Poetry, history, and good friends." },
+    { q: "Is AI good or bad for democracy?", ans: "It depends on who holds the keys. AI can inform citizens, or it can watch them. That choice is ours." },
+    { q: "What did twenty years in trade teach you?", ans: "Trust is the real currency. Contracts help, but people buy from people. That's true in AI too." },
+    { q: "What should we read to understand AI?", ans: "Start with history, not tech. Read about the printing press. Every big tool changes who holds power." }
   ]
 };
