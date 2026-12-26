@@ -1,166 +1,144 @@
-// 英语道场 · 内容（每节喂招后由 Claude 更新；只加不删，改动写在 version）
-window.DOJO = {
-  version: "2026-12-26 · 第六版（我的课：喂招并进道场）",
-
-  // 弱词→强词：front 是旧说法，back 是强说法，say 是整句示范（会朗读）
-  fixes: [
-    { id: "f01", front: "Ladies and gentlemen", ctx: "朋友聚会开场", back: "Hey friends", say: "Hey friends, great to see you.", note: "朋友场合不用太正式的称呼。" },
-    { id: "f02", front: "Thank you very much for all of you to come", ctx: "感谢到场", back: "Thanks for coming.", say: "Thanks for coming.", note: "三个词说完，干净有力。" },
-    { id: "f03", front: "irrelevant with", ctx: "搭配", back: "irrelevant to", say: "That's completely irrelevant to tech.", note: "irrelevant 后面跟 to。" },
-    { id: "f04", front: "live and breathe in the tech environment", ctx: "说对方的行业", back: "live and breathe tech", say: "You live and breathe tech every day.", note: "live and breathe 直接跟名词。" },
-    { id: "f05", front: "all the day", ctx: "整天", back: "all day", say: "I was coding all day.", note: "all day 中间不加 the。" },
-    { id: "f06", front: "a human beings", ctx: "做人这件事", back: "being human", say: "Let's talk about being human.", note: "being human 讲的是做人；a human being 是一个人。" },
-    { id: "f07", front: "today… tonight…（同一场混用）", ctx: "晚上的活动", back: "tonight", say: "So tonight, let's talk.", note: "一场活动只用一个时间词。" },
-    { id: "f08", front: "an-THRO-po-lo-gy", ctx: "重音", back: "an-thro-PO-lo-gy", say: "anthropology", note: "重音在 po。" },
-    { id: "f09", front: "uh / you know / okay", ctx: "想不出来时", back: "停一拍，不出声", say: "", note: "停半秒比 uh 更有力，听众会等你。" },
-    { id: "f10", front: "说完再加一句尾巴", ctx: "收尾", back: "结在最有力的词上", say: "Being human.", note: "说完 being human 就停，不补话。" }
-  ],
-
-  // 词汇：会进入今日卡和听音辨词。ipa 是标准美音（GA）
-  words: [
-    { id: "w01", w: "irrelevant", ipa: "/ɪˈrɛləvənt/", zh: "无关的", ex: "That's completely irrelevant to tech." },
-    { id: "w02", w: "relevant", ipa: "/ˈrɛləvənt/", zh: "相关的", ex: "Is this relevant to your work?" },
-    { id: "w03", w: "anthropology", ipa: "/ˌænθrəˈpɑːlədʒi/", zh: "人类学", ex: "She studied anthropology at Stanford." },
-    { id: "w04", w: "breathe", ipa: "/briːð/", zh: "呼吸（动词）", ex: "You live and breathe tech." },
-    { id: "w05", w: "breath", ipa: "/brɛθ/", zh: "一口气（名词）", ex: "Take a deep breath." },
-    { id: "w06", w: "live", ipa: "/lɪv/", zh: "生活，住", ex: "Where do you live?" },
-    { id: "w07", w: "leave", ipa: "/liːv/", zh: "离开", ex: "Please don't leave early." },
-    { id: "w08", w: "human", ipa: "/ˈhjuːmən/", zh: "人；人的", ex: "Let's talk about being human." },
-    { id: "w09", w: "humane", ipa: "/hjuːˈmeɪn/", zh: "人道的", ex: "We need a humane approach." },
-    { id: "w10", w: "alignment", ipa: "/əˈlaɪnmənt/", zh: "对齐（AI 与人的价值一致）", ex: "AI alignment is still unsolved." },
-    { id: "w11", w: "compute", ipa: "/kəmˈpjuːt/", zh: "算力", ex: "Compute is the new oil." },
-    { id: "w12", w: "commute", ipa: "/kəˈmjuːt/", zh: "通勤", ex: "My commute takes an hour." },
-    { id: "w13", w: "agent", ipa: "/ˈeɪdʒənt/", zh: "智能体；代理人", ex: "An AI agent booked my flight." },
-    { id: "w14", w: "urgent", ipa: "/ˈɝːdʒənt/", zh: "紧急的", ex: "It's urgent." },
-    { id: "w15", w: "recursive", ipa: "/rɪˈkɝːsɪv/", zh: "递归的", ex: "Recursive self-improvement could change everything." },
-    { id: "w16", w: "sovereignty", ipa: "/ˈsɑːvrənti/", zh: "主权", ex: "Every country wants AI sovereignty." },
-    { id: "w17", w: "governance", ipa: "/ˈɡʌvɚnəns/", zh: "治理", ex: "AI governance is a global question." },
-    { id: "w18", w: "consciousness", ipa: "/ˈkɑːnʃəsnəs/", zh: "意识", ex: "Can a machine have consciousness?" },
-    { id: "w19", w: "rationality", ipa: "/ˌræʃəˈnæləti/", zh: "理性", ex: "Is a language model capable of rationality?" },
-    { id: "w20", w: "spirituality", ipa: "/ˌspɪrɪtʃuˈæləti/", zh: "灵性", ex: "Spirituality is missing from the AI debate." },
-    { id: "w21", w: "autocracy", ipa: "/ɔːˈtɑːkrəsi/", zh: "专制", ex: "AI could make autocracy more stable." },
-    { id: "w22", w: "democracy", ipa: "/dɪˈmɑːkrəsi/", zh: "民主", ex: "Democracy needs informed citizens." },
-    { id: "w23", w: "penetrating", ipa: "/ˈpɛnəˌtreɪtɪŋ/", zh: "有穿透力的", ex: "He has a deep, penetrating voice." }
-  ],
-
-  // 听音辨词时优先放在一起考的「易混词」
-  pairs: [["breathe", "breath"], ["live", "leave"], ["human", "humane"], ["compute", "commute"], ["agent", "urgent"], ["relevant", "irrelevant"], ["autocracy", "democracy"]],
-
-  // 我的课：每节喂招的记录（新的一课加在最前面，旧的不删）
-  // script = 本课主持稿的 title；fixes = 本课新记的弱词卡 id；test = 下次先考
-  lessons: [
-    {
-      id: "L1", date: "12/19", title: "第一课 · 开场白", script: "开场白",
-      points: "定腔：GA 标准美音。开场白过关。要点：节奏、停顿、快慢。irrelevant 后停半拍出笑点；being human 放慢加重音，结在这里，后面不加尾巴。",
-      weak: [
-        "uh / you know / okay 填空多：想不出来就停一拍，不出声",
-        "话没想好就开口、说半截改口：先想好整句再说",
-        "搭配不地道：irrelevant to，live and breathe tech",
-        "太正式：朋友聚会说 Hey friends，不说 Ladies and gentlemen",
-        "结尾加尾巴：说完最有力的词就停"
-      ],
-      fixes: ["f01", "f02", "f03", "f04", "f05", "f06", "f07", "f08", "f09", "f10"],
-      four: ["f01", "f02", "f03", "f04"],
-      homework: [
-        { id: "h1", t: "不看稿背出开场白" },
-        { id: "h2", t: "记住四个改法：Hey friends / Thanks for coming / irrelevant to / live and breathe tech" },
-        { id: "h3", t: "学 Pompeo 的声音：胸腔发声、声音压低、句尾往下落、想说 uh 的地方停一拍" },
-        { id: "h4", t: "用手机录一遍开场白，自己听一遍" }
-      ],
-      next: { title: "第二招：介绍嘉宾", t: "介绍一位做 AI 的朋友。先跟读示范稿，下节课换成你的真人真事。", script: "介绍嘉宾" }
-    }
-  ],
-
-  // 主持稿：mark 里 ‖ 表示停顿，大写表示重音
-  scripts: [
-    {
-      title: "开场白",
-      lines: [
-        { en: "Hey friends, great to see you.", mark: "Hey FRIENDS, ‖ great to SEE you.", tip: "轻松，胸腔发声，句尾往下落。" },
-        { en: "You live and breathe tech every day.", mark: "You live and BREATHE tech ‖ every DAY.", tip: "breathe 结尾是 /ð/，舌尖轻碰上牙。" },
-        { en: "So tonight, let's talk about something completely irrelevant... to tech.", mark: "So TONIGHT, ‖ let's talk about something completely irRELevant ‖ … to TECH.", tip: "irrelevant 后停半拍，等笑声。" },
-        { en: "Being human.", mark: "BEING ‖ HUman.", tip: "放慢加重，说完就停，不加尾巴。" }
-      ]
-    },
-    {
-      title: "介绍嘉宾（示范稿，下节课换成你的真人真事）",
-      lines: [
-        { en: "Now, a friend I trust.", mark: "NOW, ‖ a FRIEND I TRUST.", tip: "短句开场，停一拍，让大家把注意力转过来。" },
-        { en: "Kevin builds AI agents at a startup in Palo Alto.", mark: "KEVin builds A-I AGents ‖ at a startup in Palo ALto.", tip: "名字、做什么、在哪里，一句说完。" },
-        { en: "He teaches machines to think... and he still calls his mom every Sunday.", mark: "He teaches MAchines to THINK ‖ … and he still calls his MOM ‖ every SUNday.", tip: "前半句讲成就，停半拍，后半句讲人情味。" },
-        { en: "Please welcome Kevin.", mark: "Please WELcome ‖ KEVin.", tip: "名字最后说，声音往上提，然后带头鼓掌。" }
-      ]
-    }
-  ],
-
-
-  // 名家与科技大佬：视频来自官方来源，台词只摘短句（核对过原文）
-  // kind: "news" = 最近的科技讲话（每周更新，新的放最前面）；"classic" = 名家演讲（跟读模仿用）
-  talks: [
-    {
-      id: "t2026-12-13-amodei", kind: "news", date: "2026-12-13",
-      who: "Dario Amodei（Anthropic CEO）", title: "60 Minutes 专访：AI 越来越快，连造它的人也没完全弄懂",
-      intro: "12 月 13 日，CBS《60 Minutes》主持人 Ross Douthat 专访做 Claude 的公司 Anthropic 的 CEO Dario Amodei。他讲了三件事：AI 进步会越滚越快；这些模型更像「长」出来的，人还没完全弄懂它们怎么工作；美国必须领先中国。听这一段，你同时拿到 AI 一线掌门人最新的说法。",
-      keys: [["snowball", "滚雪球，越滚越大"], ["stay ahead of", "保持领先"], ["grow vs. design", "长出来 vs. 设计出来"]],
-      video: { type: "link", url: "https://www.cbsnews.com/video/dario-amodei-anthropic-ai-60-minutes-video-2026-12-13/", label: "在 CBS 官网看原片" },
-      src: "https://www.cbsnews.com/news/anthropic-ceo-dario-amodei-on-promises-and-perils-of-ai-60-minutes-transcript/",
-      lines: [
-        { en: "It's a little bit more like growing a plant than it is like designing a bridge.", zh: "这有点像种一棵植物，而不像设计一座桥。" },
-        { en: "We don't know how they work, right?", zh: "我们并不知道它们是怎么运作的，对吧？" },
-        { en: "This thing really starts to snowball where the faster a thing is, the faster it makes the next thing.", zh: "这东西会像滚雪球：一样东西越快，它造出下一样东西就越快。" },
-        { en: "I absolutely believe that we have to stay ahead of China.", zh: "我绝对相信，我们必须领先中国。" }
-      ]
-    },
-    {
-      id: "c-pompeo-2020", kind: "classic", date: "2020-07-23",
-      who: "Mike Pompeo（时任美国国务卿）", title: "尼克松图书馆演讲：Communist China and the Free World's Future",
-      intro: "2020 年 7 月 23 日，蓬佩奥在加州尼克松总统图书馆发表对华政策演讲。你的声音榜样：低沉、轻松、句子短、有穿透力。跟读时学他句尾往下落、重音落在关键词上。",
-      keys: [["distrust and verify", "不信任，并且要核实（反用里根的 trust but verify）"], ["triumph over", "战胜"], ["tyranny", "暴政"]],
-      video: { type: "yt", id: "ieGNIQ3TOAo", label: "PBS NewsHour 官方视频" },
-      src: "https://www.pbs.org/newshour/world/watch-pompeo-declares-u-s-engagement-with-china-a-failure-at-nixon-library-speech",
-      lines: [
-        { en: "When it comes to the CCP, I say we must distrust and verify.", zh: "对中共，我说我们必须不信任，并且要核实。", mark: "When it comes to the C-C-P, ‖ I say we must DIStrust ‖ and VERify." },
-        { en: "The free world must triumph over this new tyranny.", zh: "自由世界必须战胜这种新的暴政。", mark: "The FREE world ‖ must TRIUMPH ‖ over this new TYranny." }
-      ]
-    },
-    {
-      id: "c-jobs-2005", kind: "classic", date: "2005-06-12",
-      who: "Steve Jobs", title: "斯坦福毕业典礼演讲：三个故事",
-      intro: "2005 年斯坦福毕业典礼，乔布斯讲了三个故事：把点连成线、爱与失去、死亡。语速慢，用词简单，停顿清楚，是练美音跟读最好的材料之一。",
-      keys: [["connect the dots", "把点连成线"], ["no big deal", "没什么大不了"], ["stay hungry", "保持饥渴，求知若饥"]],
-      video: { type: "yt", id: "jiHZqamCD8c", label: "Steve Jobs Archive 官方视频" },
-      src: "https://news.stanford.edu/stories/2005/06/youve-got-find-love-jobs-says",
-      lines: [
-        { en: "Today I want to tell you three stories from my life.", zh: "今天我想讲我人生中的三个故事。", mark: "TOday ‖ I want to tell you THREE STOries ‖ from my LIFE." },
-        { en: "That's it. No big deal. Just three stories.", zh: "就这些。没什么大不了。就三个故事。", mark: "That's IT. ‖ No big DEAL. ‖ Just three STOries." },
-        { en: "Again, you can't connect the dots looking forward.", zh: "再说一遍，往前看，你没法把点连成线。", mark: "aGAIN, ‖ you CAN'T connect the DOTS ‖ looking FORward." },
-        { en: "Your time is limited, so don't waste it living someone else's life.", zh: "你的时间有限，别浪费在过别人的人生上。", mark: "Your TIME is LIMited, ‖ so don't WASTE it ‖ living someone ELSE'S life." },
-        { en: "Stay hungry. Stay foolish.", zh: "求知若饥，虚心若愚。", mark: "Stay HUNGry. ‖ Stay FOOLish." }
-      ]
-    },
-    {
-      id: "c-obama-2017", kind: "classic", date: "2017-01-10",
-      who: "Barack Obama", title: "芝加哥告别演讲",
-      intro: "2017 年 1 月 10 日，奥巴马在芝加哥发表告别演讲。他的停顿和节奏是教科书级：短句、留白、重音清楚。主持时最值得学。",
-      keys: [["buckle", "（压力下）弯曲、垮掉"], ["give in to", "屈服于"], ["in real life", "在现实生活里"]],
-      video: { type: "yt", id: "QDyjUIsD-wQ", label: "奥巴马白宫档案官方视频" },
-      src: "https://obamawhitehouse.archives.gov/the-press-office/2017/01/10/remarks-president-farewell-address",
-      lines: [
-        { en: "If you're tired of arguing with strangers on the Internet, try talking with one of them in real life.", zh: "如果你吵网上的陌生人吵累了，就试试在现实里跟其中一个聊聊。", mark: "If you're TIRED of arguing with STRANgers on the INternet, ‖ try TALKing with one of them ‖ in REAL life." },
-        { en: "Democracy can buckle when we give in to fear.", zh: "当我们向恐惧屈服时，民主就会垮。", mark: "deMOCracy can BUCKle ‖ when we give in to FEAR." },
-        { en: "Yes, we can.", zh: "是的，我们能。", mark: "YES, ‖ we CAN." }
-      ]
-    }
-  ],
-  // 即兴接招：硅谷听众可能问的问题，ans 是示范答法（结论一句、理由一句、收尾一句）
-  impromptu: [
-    { q: "What brings you to Silicon Valley?", ans: "I came to listen. The future is being built right here. I want to see it with my own eyes." },
-    { q: "Why does a poet care about AI?", ans: "Poets have always asked what it means to be human. AI makes that question urgent. So this is my job now." },
-    { q: "What's one thing AI will never replace?", ans: "Presence. A machine can write a poem, but it can't sit with you at dinner. That still matters." },
-    { q: "How is the AI scene in China different from here?", ans: "China moves fast on open models and cheap deployment. America leads at the frontier. The two sides should keep talking." },
-    { q: "Tell us about your poetry society.", ans: "We started as a small circle in 2017. Now we meet almost every month in Toronto. Poetry, history, and good friends." },
-    { q: "Is AI good or bad for democracy?", ans: "It depends on who holds the keys. AI can inform citizens, or it can watch them. That choice is ours." },
-    { q: "What did twenty years in trade teach you?", ans: "Trust is the real currency. Contracts help, but people buy from people. That's true in AI too." },
-    { q: "What should we read to understand AI?", ans: "Start with history, not tech. Read about the printing press. Every big tool changes who holds power." }
-  ]
-};
+// 英语道场 · 新版内容。一局 = 3 句跟读(e) + 2 句换强(f) + 2 次接招(a) + 上台(s)。
+// *星号* = 重音词块（也是难度升高后会藏起来的部分）
+// e: [英文, 中文, 出处]   f: [弱说法, 强说法, 中文]   a: [问题, 中文, 起头, 示范]
+// 出处写法：「原话」= 对过原文；「意译」「改写」= 不是逐字；「你」= 从你的清晨深谈或诗里来
+window.DOJO2={version:"2026-12-26 · 新版一",topics:[
+{id:"reason",name:"机器与理性",rounds:[
+ {t:"Can a machine reason?",zh:"机器会推理吗？",
+  e:[["It's more like *growing a plant* than *designing a bridge*.","更像种一棵植物，而不是设计一座桥。","Dario Amodei 谈 AI · 改写"],
+     ["We can only see a *short distance* ahead.","我们只能看见前面不远的地方。","图灵 Turing，1950 · 原话"],
+     ["Reason is, and ought only to be the *slave of the passions*.","理性是、也只应当是激情的奴隶。","休谟 Hume · 原话"]],
+  f:[["It sounds right.","It's *plausible*. But is it *valid*?","听着有理。可真的推得出来吗？"],
+     ["AI is very smart.","It's *fluent*. That's not the same as *rational*.","它很流利，但流利不等于理性。"]],
+  a:[["So, can a machine reason?","那么，机器会推理吗？","It's plausible, but…","It's plausible, but not always valid. It predicts. It doesn't prove."],
+     ["Then what is it really doing?","那它到底在做什么？","It's more like…","It's more like growing a plant. We feed it words, and something grows."]],
+  s:{q:"Explain AI to a friend.",zh:"用几句话，给朋友讲明白 AI",cues:["growing a plant","plausible","valid"],m:"AI is more like growing a plant than designing a bridge. What it says is plausible. But is it valid? That part is still our job."},
+  next:"If it can't prove, can it create?",nzh:"它不能证明，那它能创造吗？"},
+ {t:"Can a machine create?",zh:"机器能创造吗？",
+  e:[["It can do whatever we *know how to order it* to perform.","凡是我们懂得怎么命令它的，它都能做。","Ada Lovelace，1843 · 原话"],
+     ["Art does not *reproduce* the visible; rather, it *makes visible*.","艺术不是复制看得见的，而是让人看见。","画家克利 Paul Klee · 通行英译"],
+     ["It learned from our *words*, not from our *lives*.","它学的是我们的文字，不是我们的人生。","道场句"]],
+  f:[["AI just copies.","It doesn't copy. It *recombines*.","它不是抄，是重新组合。"],
+     ["AI can write a poem.","It can *write* a poem. It can't *need* one.","它能写诗，却不会需要一首诗。"]],
+  a:[["Can AI write real poetry?","AI 写得出真正的诗吗？","It can write a poem, but…","It can write a poem, but it can't need one. A poem starts in a life."],
+     ["What if you can't tell the difference?","要是你分不出来呢？","Then the question is…","Then the question is not who wrote it, but who lived it."]],
+  s:{q:"Is AI an artist?",zh:"AI 算艺术家吗？",cues:["recombines","makes visible","need"],m:"AI recombines what we have said. Art makes visible what we have lived. A machine can write a poem. It can't need one."},
+  next:"What does the heart know that logic doesn't?",nzh:"有什么是心知道、逻辑不知道的？"},
+ {t:"What does the heart know?",zh:"心知道什么？",
+  e:[["The heart has its *reasons*, which *reason* does not know.","心有它的道理，理性并不知道。","帕斯卡 Pascal · 原话"],
+     ["A proof is a *point*. A life is a *line*.","逻辑证是一个点，生命证是一条线。","你 · 12 月 21 日清晨深谈"],
+     ["First you *feel* the cold. Then you *think* about it.","先觉得冷，然后才去想它。","你 · 意识链：先有觉，后有理"]],
+  f:[["I just feel it.","I know it *before I can prove it*.","我还证明不了，但我已经知道。"],
+     ["Science can't explain everything.","Some truths are *tested by living*.","有些真理，要用活来检验。"]],
+  a:[["Is feeling a kind of knowledge?","感觉算不算一种知识？","I'd say yes, because…","I'd say yes, because the body knows first. The reasons come later."],
+     ["Can you prove that?","你能证明吗？","A proof is a point…","A proof is a point. A life is a line. Give me time, not paper."]],
+  s:{q:"What do you know that you can't prove?",zh:"有什么是你知道、却证明不了的？",cues:["before I can prove","point","line"],m:"I know some things before I can prove them. A proof is a point. A life is a line. I trust the line."},
+  next:"Is there a wall that reason can't cross?",nzh:"有没有一道墙，理性过不去？"},
+ {t:"Where does reason stop?",zh:"理性到哪里为止？",
+  e:[["The *starry heavens* above and the *moral law* within.","头上的星空，心中的道德律。","康德 Kant · 原话（英译）"],
+     ["Some truths can *never be proved* from inside the system.","有些真理，在系统里面永远证明不了。","哥德尔 Gödel · 意译"],
+     ["The limits of my *language* mean the limits of my *world*.","我语言的界限，就是我世界的界限。","维特根斯坦 Wittgenstein · 英译"]],
+  f:[["Logic can do everything.","Even logic can *prove its own limits*.","连逻辑也能证明自己的边界。"],
+     ["Kant was wrong.","To *draw a limit*, you must *see past it*.","要划界，你得先看到界的那一边。"]],
+  a:[["Will AI go beyond human reason?","AI 会越过人的理性吗？","It may go further, but…","It may go further, but further is not the same as deeper."],
+     ["Does that scare you?","你怕吗？","What scares me is…","What scares me is not the machine. It's a fast mind with no direction."]],
+  s:{q:"Where does reason stop?",zh:"理性的边界在哪里？",cues:["its own limits","see past it","moral law"],m:"Even logic can prove its own limits. But to draw a limit, you must see past it. Above me, the stars. Within me, the moral law."},
+  next:"Now take the stage. Can a machine reason?",nzh:"上台 60 秒：机器会推理吗？"},
+ {t:"On stage: Can a machine reason?",zh:"登台 60 秒：机器会推理吗？",long:1,
+  e:[["Friends, let me ask you *one question*.","朋友们，我只问一个问题。","开场句"],
+     ["The machine gives us *answers*. We still choose the *questions*.","机器给答案，问题还得由我们来选。","收尾句"]],f:[],a:[],
+  s:{q:"Can a machine reason?",zh:"开场一问，讲两三点，用收尾句停住",cues:["one question","growing a plant","plausible","valid","choose the questions"],m:"Friends, let me ask you one question. Can a machine reason? It's more like growing a plant than designing a bridge. What it says is plausible. But is it valid? A proof is a point. A life is a line. The machine gives us answers. We still choose the questions."},
+  next:"So what makes us human?",nzh:"那么，人凭什么是人？"}]},
+{id:"human",name:"人与山水",rounds:[
+ {t:"What makes us human?",zh:"人凭什么是人？",
+  e:[["Man is but a *reed*, the most feeble thing in nature; but he is a *thinking reed*.","人不过是一根芦苇，自然界最脆弱的东西；但他是会思想的芦苇。","帕斯卡 Pascal · 原话"],
+     ["*Efficiency* is a means. *Flourishing* is the end.","效率是手段，活得丰盛才是目的。","你 · 12 月 21 日清晨深谈"],
+     ["The *unexamined life* is not worth living.","未经省察的人生不值得过。","苏格拉底 Socrates · 原话（英译）"]],
+  f:[["We want to be happy.","We don't just want *pleasure*. We want to *flourish*.","我们要的不只是快乐，是活得丰盛。"],
+     ["AI makes life better.","It makes life *faster*. Does it make life *fuller*?","它让生活更快。更充实了吗？"]],
+  a:[["What does Silicon Valley get wrong?","硅谷哪里想错了？","They optimize for…","They optimize for efficiency. But people want to flourish."],
+     ["So what does it mean to flourish?","那什么叫活得丰盛？","To flourish is to…","To flourish is to grow into who you are, with people you love."]],
+  s:{q:"What makes us human?",zh:"人凭什么是人？",cues:["thinking reed","efficiency","flourish"],m:"Man is a thinking reed. Weak, but awake. Machines give us efficiency. We were born to flourish."},
+  next:"When is a mountain just a mountain?",nzh:"什么时候，山只是山？"},
+ {t:"When is a mountain a mountain?",zh:"看山是山",
+  e:[["First, a mountain is *a mountain*.","起初，看山是山。","禅宗 青原惟信 · 意译"],
+     ["Then it is *not* a mountain. Then it is a mountain *again*.","后来看山不是山，再后来看山还是山。","禅宗 青原惟信 · 意译"],
+     ["The journey of a thousand li commenced with a *single step*.","千里之行，始于足下。","老子 · Legge 英译"]],
+  f:[["I understand it now.","I came back to it *with new eyes*.","我带着新的眼光回到它面前。"],
+     ["It's very simple.","It's *simple*, but it's not *easy*.","道理简单，做到不易。"]],
+  a:[["What did you learn this year?","今年你学到了什么？","I came back to…","I came back to poetry with new eyes. AI sent me home."],
+     ["Isn't that where you started?","那不就是原地吗？","Yes, but…","Yes, but the mountain is not the same, because I am not the same."]],
+  s:{q:"Tell us how you changed your mind.",zh:"讲一件你看法变了又回来的事",cues:["a mountain","again","new eyes"],m:"First, a mountain is a mountain. Then it is not. Then it is a mountain again. I came back with new eyes."},
+  next:"Why does the pool never fill?",nzh:"潭水为什么永远不满？"},
+ {t:"Why does the pool never fill?",zh:"潭水为什么永远不满？",
+  e:[["I ask the autumn wind *where it began*.","我问秋风，你从哪里起。","你的诗《藍山夜臥》"],
+     ["Why does the pool *never fill*, its water *never rise*?","潭为什么永远不满，水为什么永远不涨？","你的诗《藍山夜臥》"],
+     ["Hope is the thing with *feathers* that perches in the *soul*.","希望是有羽毛的东西，栖在灵魂里。","狄金森 Dickinson · 原话"]],
+  f:[["It was very beautiful.","I stood there, *unable to leave*.","我站在那里，走不开。（你的诗）"],
+     ["The moon was on the water.","Ripple after ripple becomes the *River of Stars*.","一波一波，化作银河。（你的诗）"]],
+  a:[["Where did this poem come from?","这首诗从哪里来？","It came from a night when…","It came from a night when I couldn't sleep. The stream was gone, and I missed it."],
+     ["What does the stream mean to you?","那条溪水对你意味着什么？","To me, it means…","To me, it means what we lose comes back in another form."]],
+  s:{q:"Introduce your poem.",zh:"向听众介绍你这首诗",cues:["never fill","unable to leave","River of Stars"],m:"One night at Blue Mountain, I found a pool that could never fill. I stood there, unable to leave. That night, it became the River of Stars."},
+  next:"Why do we need art at all?",nzh:"我们到底为什么需要艺术？"},
+ {t:"Why do we need art?",zh:"为什么需要艺术？",
+  e:[["Beauty is *truth*, truth *beauty*.","美即是真，真即是美。","济慈 Keats · 原话"],
+     ["What a piece of work is man, how *noble in reason*!","人是多么了不起的杰作，理性何等高贵！","莎士比亚《哈姆雷特》· 原话"],
+     ["I went to the woods because I wished to live *deliberately*.","我到林中去，因为我想清醒地活。","梭罗 Thoreau · 原话"]],
+  f:[["Art is useless.","Art is how we *remember being alive*.","艺术让我们记得自己活过。"],
+     ["This painting is nice.","This painting *stopped me*.","这幅画让我停住了。"]],
+  a:[["Why read poetry in the age of AI?","AI 时代为什么还要读诗？","Because…","Because a poem slows you down. And slow is where you meet yourself."],
+     ["Give me one line you live by.","说一句你奉行的话。","The line I live by is…","The line I live by is simple. Live deliberately."]],
+  s:{q:"Tell us about a work that stopped you.",zh:"讲一件让你停住的作品",cues:["stopped me","being alive","deliberately"],m:"One poem stopped me. It asked for nothing. It made me remember being alive. Since then, I try to live deliberately."},
+  next:"Now take the stage. What makes us human?",nzh:"上台 60 秒：人凭什么是人？"},
+ {t:"On stage: What makes us human?",zh:"登台 60 秒：人凭什么是人？",long:1,
+  e:[["Tonight, let's talk about *being human*.","今晚，我们来谈谈做人。","开场句"],
+     ["We are weak. We are brief. And we are *awake*.","我们脆弱，短暂，却醒着。","收尾句"]],f:[],a:[],
+  s:{q:"What makes us human?",zh:"开场一句，讲两三点，用收尾句停住",cues:["being human","thinking reed","flourish","new eyes","awake"],m:"Tonight, let's talk about being human. Man is a thinking reed. Machines give us efficiency, but we want to flourish. A mountain is a mountain again, when you come back with new eyes. We are weak. We are brief. And we are awake."},
+  next:"What can a dozen friends change?",nzh:"十几个朋友，能改变什么？"}]},
+{id:"table",name:"月光下的一桌人",rounds:[
+ {t:"What can a dozen friends change?",zh:"十几个朋友能改变什么？",
+  e:[["They met near the *full moon*, so they could *ride home*.","他们在满月前后聚会，好借月光骑马回家。","伯明翰月光社 Lunar Society"],
+     ["*Think big*. *Start small*.","想得大，做得小。","你 · 12 月 21 日清晨深谈"],
+     ["Is it not *delightful* to have friends coming from *distant quarters*?","有朋自远方来，不亦乐乎？","孔子 · Legge 英译"]],
+  f:[["We talk about many things.","We talk. Then we *build something*.","我们谈，谈完动手做。"],
+     ["I want to make friends.","I want the right people *at the same table*.","我想让对的人坐到同一张桌上。"]],
+  a:[["Why are we here tonight?","今晚我们为什么来？","We're here because…","We're here because poets and engineers should share a table."],
+     ["And what will we actually do?","那我们到底做什么？","We'll start small…","We'll start small. One dinner, one question, one page."]],
+  s:{q:"Open the evening.",zh:"你是主人，为今晚开场",cues:["full moon","same table","start small"],m:"Hey friends. Long ago, a dozen people met near the full moon. They sat at the same table and changed the world. Tonight, we start small."},
+  next:"Who writes the rules?",nzh:"规则由谁来写？"},
+ {t:"Who writes the rules?",zh:"规则由谁来写？",
+  e:[["If men were *angels*, no *government* would be necessary.","人若都是天使，就不需要政府了。","《联邦党人文集》第 51 篇 · 原话"],
+     ["Write the rules, judge them, change them: *never in one hand*.","写、解释、改，三件事不能攥在一只手里。","你 · 12 月 18 日清晨深谈"],
+     ["Lead first. Then write rules *others can live with*.","先领先，再写别人也受益的规则。","你 · 12 月 18 日清晨深谈"]],
+  f:[["Companies make their own rules.","They *play* the game and *write* the rules.","他们既下场比赛，又写规则。"],
+     ["We should control AI.","The question is *who holds the pen*.","问题是，笔在谁手里。"]],
+  a:[["Who should write the rules for AI?","AI 的规则该由谁写？","Not one company, but…","Not one company, but many hands. No one should hold the pen alone."],
+     ["Won't that slow us down?","那不会拖慢我们吗？","Maybe, but…","Maybe, but a fast car still needs brakes."]],
+  s:{q:"Who should write the rules?",zh:"规则该由谁来写？",cues:["angels","holds the pen","never in one hand"],m:"If we were angels, we would need no rules. We are not. So ask who holds the pen. And keep it never in one hand."},
+  next:"What does power do to people?",nzh:"权力会把人变成什么样？"},
+ {t:"What does power do to people?",zh:"权力会把人变成什么样？",
+  e:[["The *strong* do what they can and the *weak* suffer what they must.","强者做他能做的，弱者忍受他必须忍受的。","修昔底德 Thucydides · Crawley 英译"],
+     ["Power tends to *corrupt*, and absolute power corrupts *absolutely*.","权力使人腐败，绝对权力绝对使人腐败。","阿克顿 Lord Acton · 通行本"],
+     ["Every new tool is a *gift* to someone. Ask *who*.","每件新工具都是送给某个人的礼物。问问是谁。","道场句"]],
+  f:[["Power is bad.","Power *without a check* is dangerous.","没有制衡的权力才危险。"],
+     ["Democracy is slow.","It's slow, but it can *correct itself*.","它慢，但能自己纠错。"]],
+  a:[["Will AI make tyrants stronger?","AI 会让暴君更强吗？","It could, unless…","It could, unless free people move first, and stay together."],
+     ["What can ordinary people do?","普通人能做什么？","Don't compete on…","Don't compete on compute. Compete on judgment."]],
+  s:{q:"What should we fear about power?",zh:"权力最该怕的是什么？",cues:["without a check","correct itself","judgment"],m:"Don't fear power. Fear power without a check. Democracy is slow, but it can correct itself. That takes judgment, from all of us."},
+  next:"The stronger we get, do we need more help?",nzh:"人越强，是不是越离不开依靠？"},
+ {t:"Stronger, or more dependent?",zh:"越强，还是越依赖？",
+  e:[["The more *capable* we become, the more we *depend*.","人越有能力，就越有依赖。","你 · 12 月 22 日，谈王东岳"],
+     ["No man is *an island*, entire of itself.","没有人是一座孤岛，自成一体。","约翰·多恩 John Donne · 原话"],
+     ["A position is *on the map*. The unknown is *off the map*.","位置画在地图上，未知在地图外面。","你 ·《清谈》序言"]],
+  f:[["AI will replace us.","The real risk is *forgetting how*.","真正的危险，是我们忘了怎么做。"],
+     ["I use AI every day.","I let it *carry*. I don't let it *choose*.","我让它搬，不让它选。"]],
+  a:[["What do you never give to AI?","什么事你绝不交给 AI？","I never give it…","I never give it the first question, or the last word."],
+     ["What are you looking for?","你在寻找什么？","Not a position, but…","Not a position, but the unknown. It's off the map."]],
+  s:{q:"How should we live with AI?",zh:"我们该怎样和 AI 相处？",cues:["forgetting how","carry","off the map"],m:"The real risk is forgetting how. So let it carry, but don't let it choose. The best part of life is still off the map."},
+  next:"Now take the stage. Open the evening.",nzh:"上台 60 秒：为今晚开场"},
+ {t:"On stage: Open the evening",zh:"登台 60 秒：你来主持",long:1,
+  e:[["Hey friends, *great to see you*.","朋友们，见到你们真好。","开场句"],
+     ["The moon is up. *Let's begin*.","月亮升起来了。我们开始吧。","收尾句"]],f:[],a:[],
+  s:{q:"You are the host. Open the evening.",zh:"欢迎、讲一个故事、抛一个问题，用收尾句停住",cues:["great to see you","full moon","same table","an island","Let's begin"],m:"Hey friends, great to see you. Long ago, a dozen people met near the full moon. They sat at the same table: makers, doctors, dreamers. No man is an island. So here is my question. What will we build together? The moon is up. Let's begin."},
+  next:"Can a machine reason? Again, with new eyes.",nzh:"再问一遍：机器会推理吗？这次更难。"}]}
+]};
