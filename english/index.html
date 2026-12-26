@@ -68,10 +68,10 @@ nav button.gtab,button.gtab{border-color:var(--ac);color:var(--ac);font-weight:6
 @media(max-width:600px){body{font-size:18px}.big{font-size:26px}.grid button{font-size:19px}.hero b{font-size:22px}}
 </style></head><body>
 <header><div class="top"><h1>英语道场</h1><span id="stat"></span></div>
-<nav id="tabs"><button data-t="game" class="gtab">🎮 坦克英语</button><button data-t="home" class="on">今日练习</button><button data-t="vocab">生词</button><button data-t="script">跟读模仿</button><button data-t="hear">静心精听</button><button data-t="talk">即兴接招</button><button data-t="set">设置</button></nav></header>
-<main><div id="flow"><div class="t"><div id="chips"></div><div class="bar"><i id="flowb"></i></div></div><button id="flown">跳过这关</button><button id="flowg" class="gtab">🎮 坦克英语</button></div><div id="msg" role="status"></div><div id="view"></div></main>
+<nav id="tabs"><button data-t="game" class="gtab">🎮 坦克英语</button><button data-t="home" class="on">今日练习</button><button data-t="lesson">📘 我的课</button><button data-t="vocab">生词</button><button data-t="script">跟读模仿</button><button data-t="hear">静心精听</button><button data-t="talk">即兴接招</button><button data-t="set">设置</button></nav></header>
+<main><div id="flow"><div class="t"><div id="chips"></div><div class="bar"><i id="flowb"></i></div></div><button id="flown">跳过这关</button><button id="flowg" class="gtab">🎮 坦克英语</button><button id="flowl">📘 我的课</button></div><div id="msg" role="status"></div><div id="view"></div></main>
 <script src="fsrs.umd.js?v=6"></script>
-<script src="data.js?v=6"></script>
+<script src="data.js?v=7"></script>
 <script src="game.js?v=7"></script>
 <script>
 (function(){
@@ -124,7 +124,7 @@ function fdone(k){return S.fd&&S.fd.d===today()&&S.fd[k]}
 function flowTick(){if(!FLOW)return;FLOW.cnt++;var st=FLOW.steps[FLOW.i];if(FLOW.cnt>=st.need){if(!S.fd||S.fd.d!==today())S.fd={d:today()};S.fd[st.k]=1;save()}flowBar();if(FLOW.cnt===FLOW.steps[FLOW.i].need)say("这一关过了，点「下一关」继续。")}
 function saveStep(){var x={};x[today()]=FLOW.i;S.fi=x;save()}
 function flowNext(){if(!FLOW)return;FLOW.i++;FLOW.cnt=0;if(FLOW.i<FLOW.steps.length)saveStep();if(FLOW.i>=FLOW.steps.length){finish();return}goRaw(FLOW.steps[FLOW.i].k)}
-document.getElementById("flown").onclick=flowNext;document.getElementById("flowg").onclick=function(){FLOW=null;goRaw("game")};
+document.getElementById("flown").onclick=flowNext;document.getElementById("flowg").onclick=function(){FLOW=null;goRaw("game")};document.getElementById("flowl").onclick=function(){FLOW=null;goRaw("lesson")};
 function startFlow(at){FLOW={i:0,cnt:0,xp0:S.xp,steps:STEPS.slice()};if(!queue().length)FLOW.steps.shift();if(at)FLOW.i=Math.min(at,FLOW.steps.length-1);combo=0;goRaw(FLOW.steps[FLOW.i].k)}
 function finish(){var got=S.xp-FLOW.xp0,sts=FLOW.stars||0;FLOW=null;S.fi={};S.flowDone[today()]=(S.flowDone[today()]||0)+1;gain(30);save();flowBar();tab("home");say("");
   view.innerHTML='<div class="card" style="text-align:center"><div class="count">🎉</div><div class="big">今日通关</div><div class="stars" style="font-size:34px">★ '+sts+'</div><div class="note">这一轮拿了 '+sts+' 颗星、'+(got+30)+' 分（含通关奖励 30），连续 '+streak()+' 天。</div>'+wk()+'<div class="row" style="justify-content:center"><button class="pri" id="again">再来一轮</button><button class="gtab" id="tg">🎮 玩坦克英语</button></div></div>';
@@ -353,15 +353,55 @@ function renderSet(){say("");loadVoices();var cur=pickVoice(),h='<div class="car
   document.getElementById("rt").oninput=function(e){S.rate=+e.target.value;document.getElementById("rv").textContent=S.rate.toFixed(2);save()};
   document.getElementById("rs").onclick=function(){if(confirm("清空全部复习进度？连续天数和积分会保留。")){S.cards={};S.newDone={};save();say("已清空复习进度。")}}}
 
+/* ---------- 我的课（喂招记录） ---------- */
+var LI=0,LREC=null;
+function lessonScript(L){return D.scripts.filter(function(s){return s.title.indexOf(L.script)===0})[0]}
+function renderLesson(){say("");var LS=D.lessons||[],L=LS[LI];if(!L){view.innerHTML='<div class="card empty">还没有课。</div>';return}
+  S.hw=S.hw||{};S.lbest=S.lbest||{};var sc=lessonScript(L),full=sc?sc.lines.map(function(l){return l.en}).join(" "):"",bs=S.lbest[L.id];
+  var fx=function(id){return D.fixes.filter(function(f){return f.id===id})[0]};
+  var h='';if(LS.length>1){h+='<div class="sub">';LS.forEach(function(x,i){h+='<button data-li="'+i+'" class="'+(i===LI?"on":"")+'">'+esc(x.title.split(" · ")[0])+'</button>'});h+='</div>'}
+  h+='<div class="card"><div class="lab">'+esc(L.date)+' 喂招</div><div class="big">'+esc(L.title)+'</div><div class="note">'+esc(L.points)+'</div></div>';
+  if(sc){h+='<div class="card"><div class="big">🎯 先考：不看稿背'+esc(L.script)+'</div><div class="note">点「🎤 开始背」一口气说完，再点「说完了」。'+(bs!=null?' 最好 '+stars(bs):'')+'</div>'+
+    '<div class="row">'+(SR?'<button class="pri" id="rc">🎤 开始背</button><button id="rs" disabled>说完了</button>':'')+'<button id="pk">👀 看稿</button><button id="pl">🔊 听一遍</button></div><div id="rcout"></div>'+
+    '<div id="rcsc" hidden>'+sc.lines.map(function(l){return'<div class="line"><div class="mark en">'+esc(l.mark)+'</div><div class="note">'+esc(l.tip)+'</div></div>'}).join("")+'</div>'+
+    (SR?'':'<div class="note">这个浏览器不能打分，用电脑上的 Chrome 或手机 Safari 打开。</div>')+'</div>'}
+  if(L.four&&L.four.length){h+='<div class="card"><div class="big">🔁 先考：'+L.four.length+' 个改法</div><div class="note">看旧说法，说出强说法。</div>';
+    L.four.forEach(function(id,i){var f=fx(id);if(!f)return;h+='<div class="line"><div class="note">旧：<s>'+esc(f.front)+'</s>（'+esc(f.ctx)+'）</div><div class="row">'+(SR?'<button class="pri" data-fs="'+i+'">🎤 说强说法</button>':'')+'<button data-fa="'+i+'">看答案</button></div><div id="fo'+i+'"></div></div>'});h+='</div>'}
+  if(L.weak&&L.weak.length){h+='<div class="card"><div class="big">⚠️ 要改的 '+L.weak.length+' 个毛病</div><ol class="note" style="margin:0;padding-left:22px">'+L.weak.map(function(w){return'<li>'+esc(w)+'</li>'}).join("")+'</ol></div>'}
+  if(L.homework&&L.homework.length){var dn=L.homework.filter(function(x){return S.hw[x.id]}).length;
+    h+='<div class="card"><div class="big">📝 作业 '+dn+'/'+L.homework.length+'</div><div class="note">做完一项点一下。</div>'+L.homework.map(function(x){return'<button data-hw="'+esc(x.id)+'" style="text-align:left;justify-content:flex-start" class="'+(S.hw[x.id]?"good":"")+'">'+(S.hw[x.id]?"✓ ":"○ ")+esc(x.t)+'</button>'}).join("")+'</div>'}
+  if(L.fixes&&L.fixes.length){h+='<div class="card"><div class="big">📒 这一课的弱词账</div><table>';L.fixes.forEach(function(id){var f=fx(id);if(!f)return;h+='<tr><td><small><s>'+esc(f.front)+'</s></small><br><span class="en">'+esc(f.back)+'</span></td><td style="width:60px">'+(f.say?'<button data-t="'+esc(f.say)+'">🔊</button>':"")+'</td></tr>'});h+='</table><div class="note">这些已经在每天的「记词卡」里排着复习。</div></div>'}
+  if(L.next){h+='<div class="card"><div class="lab">下一步</div><div class="big">'+esc(L.next.title)+'</div><div class="note">'+esc(L.next.t)+'</div>'+(L.next.script?'<div class="row"><button class="pri" id="nxs">▶ 先跟读示范稿</button></div>':'')+'</div>'}
+  view.innerHTML=h;
+  view.querySelectorAll("[data-li]").forEach(function(b){b.onclick=function(){LI=+b.dataset.li;renderLesson()}});
+  view.querySelectorAll("[data-t]").forEach(function(b){b.onclick=function(){speak(b.dataset.t)}});
+  var pk=document.getElementById("pk");if(pk)pk.onclick=function(){var e=document.getElementById("rcsc");e.hidden=!e.hidden;pk.textContent=e.hidden?"👀 看稿":"🙈 收起稿"};
+  var pl=document.getElementById("pl");if(pl)pl.onclick=function(){speak(full)};
+  var rc=document.getElementById("rc"),rs=document.getElementById("rs");
+  if(rc)rc.onclick=function(){if(window.speechSynthesis)speechSynthesis.cancel();var out=document.getElementById("rcout"),live="",to;rc.disabled=true;rs.disabled=false;out.innerHTML='<div class="note">在听……</div><div class="en" id="rcl"></div>';
+    LREC=listenOnce({interim:true,continuous:true,onPart:function(a){live=a;var e=document.getElementById("rcl");if(e)e.textContent=a},
+      onErr:function(e){say(e==="not-allowed"?"没拿到麦克风权限，请在浏览器里允许这个网页用麦克风。":"没听清，再试一次。")},
+      onEnd:function(t){clearTimeout(to);LREC=null;rc.disabled=false;rs.disabled=true;t=t||live;if(!t){out.innerHTML='<div class="note">没听到，再点一次。</div>';return}
+        var r=matchScore(full,t),st=starOf(r.pct),fl=(t.match(FILLER)||[]).length,old=S.lbest[L.id];if(old==null||st>old)S.lbest[L.id]=st;save();
+        gain(10+st*5,st>=2);markDay();
+        out.innerHTML='<div class="big">'+r.pct+' 分 '+stars(st)+(old!=null&&st>old?' 新纪录':'')+'</div><div class="en">'+r.html+'</div><div class="note">'+(fl?'填空词 '+fl+' 个：想不出就停一拍，不出声。':'没有 uh、you know，很好。')+(r.pct<90?' 红色的词再练练，点「👀 看稿」对一下。':' 背得很稳。')+'</div>'}});
+    to=setTimeout(function(){if(LREC)LREC.stop()},45000)};
+  if(rs)rs.onclick=function(){if(LREC)LREC.stop()};
+  view.querySelectorAll("[data-fs]").forEach(function(b){b.onclick=function(){var f=fx(L.four[+b.dataset.fs]),o=document.getElementById("fo"+b.dataset.fs);
+    sayCheck(f.say||f.back,b,function(r,said){var ok=r.pct>=80;o.innerHTML='<div class="en">'+(ok?"✓ ":"✗ ")+r.html+'</div>'+(ok?'':'<div class="note">强说法：'+esc(f.say||f.back)+'</div>');if(ok&&!b.dataset.g){b.dataset.g=1;gain(5,true)}})}});
+  view.querySelectorAll("[data-fa]").forEach(function(b){b.onclick=function(){var f=fx(L.four[+b.dataset.fa]);document.getElementById("fo"+b.dataset.fa).innerHTML='<div class="en">'+esc(f.say||f.back)+'</div><div class="note">'+esc(f.note)+'</div>';speak(f.say||f.back)}});
+  view.querySelectorAll("[data-hw]").forEach(function(b){b.onclick=function(){var id=b.dataset.hw;if(S.hw[id])delete S.hw[id];else{S.hw[id]=today();gain(5)}save();renderLesson()}});
+  var nx=document.getElementById("nxs");if(nx)nx.onclick=function(){var sets=scriptSets();for(var i=0;i<sets.length;i++)if(sets[i].title.indexOf(L.next.script)===0){SI=i;break}FLOW=null;goRaw("script")}}
+
 /* ---------- 坦克英语 ---------- */
 var API={D:D,esc:esc,speak:speak,SR:SR,listenOnce:listenOnce,matchScore:matchScore,gain:gain,markDay:markDay,S:S,save:save};
 function renderGame(){say("");view.innerHTML='<div id="gamebox"></div>';if(window.TankGame)TankGame.mount(document.getElementById("gamebox"),API);else view.innerHTML='<div class="card empty">游戏没加载出来，刷新一下页面。</div>'}
 
 /* ---------- 切换 ---------- */
-var R={game:renderGame,home:renderHome,vocab:renderVocab,cards:renderCards,listen:renderListen,script:renderScript,hear:renderHear,talk:renderTalk,set:renderSet};
+var R={game:renderGame,home:renderHome,lesson:renderLesson,vocab:renderVocab,cards:renderCards,listen:renderListen,script:renderScript,hear:renderHear,talk:renderTalk,set:renderSet};
 var TABOF={cards:"vocab",listen:"vocab"};
 function tab(k){var t=FLOW?"home":(TABOF[k]||k);document.querySelectorAll("#tabs button").forEach(function(x){x.classList.toggle("on",x.dataset.t===t)})}
-function goRaw(k){if(window.TankGame)TankGame.stop();if(k==="game")FLOW=null;tab(k);if(window.speechSynthesis)speechSynthesis.cancel();stopTalk();HT=null;flowBar();window.scrollTo(0,0);R[k]()}
+function goRaw(k){if(window.TankGame)TankGame.stop();if(k==="game")FLOW=null;tab(k);if(window.speechSynthesis)speechSynthesis.cancel();stopTalk();if(LREC){try{LREC.onend=null;LREC.abort()}catch(e){}LREC=null}HT=null;flowBar();window.scrollTo(0,0);R[k]()}
 document.querySelectorAll("#tabs button").forEach(function(b){b.onclick=function(){FLOW=null;goRaw(b.dataset.t)}});
 stat();goRaw("home");
 })();

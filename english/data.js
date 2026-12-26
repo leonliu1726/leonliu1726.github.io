@@ -1,6 +1,6 @@
 // 英语道场 · 内容（每节喂招后由 Claude 更新；只加不删，改动写在 version）
 window.DOJO = {
-  version: "2026-12-24 · 第五版（坦克英语）",
+  version: "2026-12-26 · 第六版（我的课：喂招并进道场）",
 
   // 弱词→强词：front 是旧说法，back 是强说法，say 是整句示范（会朗读）
   fixes: [
@@ -45,6 +45,31 @@ window.DOJO = {
 
   // 听音辨词时优先放在一起考的「易混词」
   pairs: [["breathe", "breath"], ["live", "leave"], ["human", "humane"], ["compute", "commute"], ["agent", "urgent"], ["relevant", "irrelevant"], ["autocracy", "democracy"]],
+
+  // 我的课：每节喂招的记录（新的一课加在最前面，旧的不删）
+  // script = 本课主持稿的 title；fixes = 本课新记的弱词卡 id；test = 下次先考
+  lessons: [
+    {
+      id: "L1", date: "12/19", title: "第一课 · 开场白", script: "开场白",
+      points: "定腔：GA 标准美音。开场白过关。要点：节奏、停顿、快慢。irrelevant 后停半拍出笑点；being human 放慢加重音，结在这里，后面不加尾巴。",
+      weak: [
+        "uh / you know / okay 填空多：想不出来就停一拍，不出声",
+        "话没想好就开口、说半截改口：先想好整句再说",
+        "搭配不地道：irrelevant to，live and breathe tech",
+        "太正式：朋友聚会说 Hey friends，不说 Ladies and gentlemen",
+        "结尾加尾巴：说完最有力的词就停"
+      ],
+      fixes: ["f01", "f02", "f03", "f04", "f05", "f06", "f07", "f08", "f09", "f10"],
+      four: ["f01", "f02", "f03", "f04"],
+      homework: [
+        { id: "h1", t: "不看稿背出开场白" },
+        { id: "h2", t: "记住四个改法：Hey friends / Thanks for coming / irrelevant to / live and breathe tech" },
+        { id: "h3", t: "学 Pompeo 的声音：胸腔发声、声音压低、句尾往下落、想说 uh 的地方停一拍" },
+        { id: "h4", t: "用手机录一遍开场白，自己听一遍" }
+      ],
+      next: { title: "第二招：介绍嘉宾", t: "介绍一位做 AI 的朋友。先跟读示范稿，下节课换成你的真人真事。", script: "介绍嘉宾" }
+    }
+  ],
 
   // 主持稿：mark 里 ‖ 表示停顿，大写表示重音
   scripts: [
