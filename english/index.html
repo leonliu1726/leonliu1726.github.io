@@ -12,231 +12,37 @@ body{background:radial-gradient(900px 600px at 50% 108%,#2a2417 0,transparent 70
 button,select{font:inherit;color:inherit;background:none;border:0;cursor:pointer;touch-action:manipulation}
 button:focus-visible,select:focus-visible{outline:2px solid var(--ac);outline-offset:4px}
 header{display:flex;align-items:center;gap:16px;padding:14px 20px;min-height:58px}
-#bar{flex:1;display:flex;gap:6px}#bar i{flex:1;height:5px;border-radius:3px;background:var(--ln);transition:background .3s}#bar i.on{background:var(--ac)}#bar i.good{background:var(--ok)}#bar i.bad{background:var(--no)}
+#no{font-size:19px;white-space:nowrap;font-variant-numeric:tabular-nums}#no b{color:var(--ac);font-size:23px}#bar{flex:1;height:6px;border-radius:3px;background:var(--ln);overflow:hidden}#bar i{display:block;height:100%;width:0;background:var(--ok);transition:width .5s}
 #hr{color:var(--dim);font-size:16px;white-space:nowrap}#hr button{padding:6px 10px;min-height:40px}
 main{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:8px 24px;width:100%;max-width:980px;margin:0 auto;min-height:0}
 .en{font-family:Georgia,"Times New Roman",serif}
-.tag{color:var(--ac);font-size:17px;min-height:28px;margin-bottom:12px}
-.line{font-size:clamp(29px,4.6vw,50px);line-height:1.28;text-wrap:balance}
-.line b{color:var(--ac);font-weight:600}.line .hit,.line b.hit{color:var(--ok)}.line .miss,.line b.miss{color:var(--no);text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:7px}
-.line .hid{color:transparent;border-bottom:2px solid var(--ln);text-decoration:none}
-.weak{color:var(--dim);font-size:clamp(20px,2.6vw,28px);margin-bottom:14px}.weak.cut{text-decoration:line-through}
-.zh{color:#c9c6bd;font-size:19px;margin-top:16px;text-wrap:balance}.by{color:var(--dim);font-size:15px;margin-top:6px}
-.start{color:var(--ac);font-size:clamp(23px,3vw,33px);margin-top:20px}
-.live{color:var(--dim);font-size:19px;min-height:58px;margin-top:16px;max-width:760px}
-.fb{min-height:44px;font-size:23px;margin-top:14px;font-variant-numeric:tabular-nums}.fb .g{color:var(--ok)}.fb .n{color:var(--no)}
-.cues{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin-top:20px}.cues span{border:1px solid var(--ln);border-radius:999px;padding:6px 18px;font-size:21px}.cues span.used{border-color:var(--ok);color:var(--ok)}
-footer{display:flex;flex-direction:column;align-items:center;gap:10px;padding:10px 20px 26px}
-#orb{width:132px;height:132px;border-radius:50%;background:var(--pn);border:3px solid var(--ln);font-size:23px;font-weight:600;transition:background .2s,border-color .2s,color .2s;position:relative}
-#orb.go{background:var(--ac);border-color:var(--ac);color:#17130a}
-#orb.talk{background:var(--ac);border-color:var(--ac);color:#17130a;animation:p 1.1s ease-in-out infinite}
-#orb.hear{border-color:var(--ac);color:var(--ac)}
+#step{display:flex;gap:10px;justify-content:center;margin-bottom:20px}#step span{padding:5px 18px;border-radius:999px;border:1px solid var(--ln);color:var(--dim);font-size:18px}#step span.on{background:var(--ac);border-color:var(--ac);color:#17130a;font-weight:600}#step span.ok{border-color:var(--ok);color:var(--ok)}
+.line{font-size:clamp(32px,5vw,56px);line-height:1.3;text-wrap:balance}
+.line b{color:var(--ac);font-weight:600}.line .dim{opacity:.28}.line .hit,.line b.hit{color:var(--ok)}.line .miss,.line b.miss{color:var(--no);text-decoration:underline;text-decoration-thickness:3px;text-underline-offset:8px}
+.line.win{animation:w .5s ease-out}@keyframes w{40%{transform:scale(1.07)}}
+.zh{color:#d5d2c8;font-size:22px;margin-top:18px;text-wrap:balance}
+.key{margin-top:18px;font-size:20px;color:var(--dim)}.key b{color:var(--ac);font-weight:600;font-size:23px;margin-right:10px}
+.fb{min-height:46px;font-size:25px;margin-top:18px;font-weight:600}.fb .g{color:var(--ok)}.fb .n{color:var(--no)}
+footer{display:flex;flex-direction:column;align-items:center;gap:10px;padding:10px 20px 20px}
+#orb{width:136px;height:136px;border-radius:50%;background:var(--pn);border:3px solid var(--ln);font-size:24px;font-weight:600;transition:background .15s,border-color .15s,color .15s}
+#orb.go,#orb.talk{background:var(--ac);border-color:var(--ac);color:#17130a}
+#orb.talk{animation:p 1.1s ease-in-out infinite}#orb.hear{border-color:var(--ac);color:var(--ac)}#orb.win{background:var(--ok);border-color:var(--ok);color:#0d1a0d;font-size:44px}#orb.bad{border-color:var(--no);color:var(--no)}
 @keyframes p{50%{box-shadow:0 0 0 18px rgba(217,168,97,.16)}}
-@media (prefers-reduced-motion:reduce){#orb.talk{animation:none;box-shadow:0 0 0 10px rgba(217,168,97,.16)}}
-#hint{color:var(--dim);font-size:16px;min-height:25px;text-align:center}
-.lnk{color:var(--dim);font-size:16px;text-decoration:underline;text-underline-offset:4px;padding:8px 10px;min-height:42px}
-.lnk:hover{color:var(--tx)}
-.chips{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:12px}.chips button{border:1px solid var(--no);border-radius:999px;padding:5px 16px;font-size:20px;min-height:42px}
-.big{font-size:clamp(40px,6vw,64px);font-weight:600;font-variant-numeric:tabular-nums;line-height:1.1}
-.list{width:100%;max-width:640px;text-align:left}.list h2{font-size:18px;color:var(--ac);margin:20px 0 6px}.list button.it{display:block;width:100%;text-align:left;padding:10px 0;border-bottom:1px solid var(--ln);min-height:46px}.list small{color:var(--dim)}.list select{background:var(--pn);border:1px solid var(--ln);border-radius:8px;padding:10px;width:100%}.list audio{width:100%}
+#orb:empty{display:none}
+#hint{color:var(--dim);font-size:17px;min-height:26px;text-align:center}
+#act{min-height:46px;display:flex;gap:12px}#act button{border:1px solid var(--ln);border-radius:999px;padding:6px 20px;font-size:18px;min-height:44px}#act button:hover{border-color:var(--ac)}
+.spark{position:fixed;width:10px;height:10px;border-radius:50%;pointer-events:none;z-index:5}
+.pop{position:fixed;left:50%;bottom:200px;font-size:30px;font-weight:700;color:var(--ok);pointer-events:none;animation:u 1s ease-out forwards;white-space:nowrap}@keyframes u{from{transform:translate(-50%,0)}to{transform:translate(-50%,-70px);opacity:0}}
+.list{width:100%;max-width:680px;text-align:left}.list h2{font-size:18px;color:var(--ac);margin:22px 0 6px;font-weight:600}.list button.it{display:block;width:100%;text-align:left;padding:10px 0;border-bottom:1px solid var(--ln);min-height:46px}.list small{color:var(--dim)}.list .ok{color:var(--ok)}.list select{background:var(--pn);border:1px solid var(--ln);border-radius:8px;padding:10px;width:100%}
+.lnk{color:var(--dim);font-size:17px;text-decoration:underline;text-underline-offset:4px;display:inline-block;padding:10px 0}
 main.top{justify-content:flex-start;overflow:auto}
-@media (max-height:640px){#orb{width:96px;height:96px;font-size:19px}footer{padding-bottom:12px}.zh{margin-top:8px}.live{min-height:30px}}
+@media (max-height:680px){#orb{width:96px;height:96px;font-size:19px}footer{padding-bottom:10px;gap:6px}.zh{margin-top:10px}.key{margin-top:8px}#step{margin-bottom:10px}.fb{margin-top:8px;min-height:36px}}
+@media (prefers-reduced-motion:reduce){#orb.talk,.line.win,.pop{animation:none}}
 </style></head>
 <body>
-<header><div id="bar"></div><div id="hr"></div></header>
+<header><div id="no"></div><div id="bar"><i></i></div><div id="hr"></div></header>
 <main id="v"></main>
-<footer><button id="orb"></button><div id="hint"></div></footer>
-<script src="data.js?v=8"></script>
-<script>
-(function(){
-"use strict";
-var D=window.DOJO2,$=function(i){return document.getElementById(i)},v=$("v"),orb=$("orb"),hint=$("hint"),bar=$("bar"),hr=$("hr");
-var IOS=/iPhone|iPad|iPod/.test(navigator.userAgent)||(/Mac/.test(navigator.platform)&&navigator.maxTouchPoints>1),MOB=IOS||/Android/.test(navigator.userAgent);
-function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
-function plain(s){return s.replace(/\*/g,"")}
-function wait(ms){return new Promise(function(r){setTimeout(r,ms)})}
-
-/* ---------- 进度：新版存 dojo.v2；连续天数沿用旧版 dojo.v1 ---------- */
-function rd(k){try{return JSON.parse(localStorage.getItem(k))||{}}catch(e){return{}}}
-var S=rd("dojo.v2");S.i=S.i||0;S.lv=S.lv||1;S.best=S.best||{};S.again=S.again||[];S.rounds=S.rounds||0;S.words=S.words||0;
-function save(){try{localStorage.setItem("dojo.v2",JSON.stringify(S))}catch(e){}}
-function dk(d){return d.getFullYear()+"-"+(d.getMonth()+1)+"-"+d.getDate()}
-function markDay(){var o=rd("dojo.v1");o.days=o.days||{};var t=dk(new Date());o.days[t]=(o.days[t]||0)+1;try{localStorage.setItem("dojo.v1",JSON.stringify(o))}catch(e){}}
-function streak(){var y=rd("dojo.v1").days||{},n=0,d=new Date();if(!y[dk(d)])d.setDate(d.getDate()-1);while(y[dk(d)]){n++;d.setDate(d.getDate()-1)}return n}
-var ALL=[];D.topics.forEach(function(t){t.rounds.forEach(function(r,j){ALL.push({r:r,t:t,j:j})})});
-function cur(){return ALL[S.i%ALL.length]}
-
-/* ---------- 音效 ---------- */
-var AC=null;
-function ac(){if(!AC){try{AC=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}}if(AC&&AC.state==="suspended")AC.resume()}
-function tone(f,at,d,vol,type){if(!AC)return;var t=AC.currentTime+at,o=AC.createOscillator(),g=AC.createGain();o.type=type||"triangle";o.frequency.value=f;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+.012);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g);g.connect(AC.destination);o.start(t);o.stop(t+d+.02)}
-var SC=[523,587,659,784,880,1047,1175,1319];
-var fx={good:function(c){var i=Math.min(c,SC.length-1);tone(SC[i],0,.25,.16);tone(SC[i]*1.5,.09,.35,.13)},bad:function(){tone(220,0,.22,.12,"sine");tone(185,.12,.3,.1,"sine")},stage:function(){tone(196,0,.7,.16);tone(294,.12,.7,.13);tone(392,.24,.9,.13)},end:function(){[523,659,784,1047].forEach(function(f,i){tone(f,i*.11,.5,.14)})}};
-
-/* ---------- 朗读 ---------- */
-var PREF=["Microsoft Andrew","Microsoft Christopher","Microsoft Guy","Evan","Nathan","Aaron","Tom","Alex","Google US English","Microsoft Mark","Microsoft David","Samantha"],VS=[];
-function lv(){VS=(window.speechSynthesis?speechSynthesis.getVoices():[]).filter(function(x){return/^en[-_]US/i.test(x.lang)})}
-if(window.speechSynthesis){lv();speechSynthesis.onvoiceschanged=lv}
-function voice(){if(!VS.length)lv();var w=S.voice||rd("dojo.v1").voice,i,p;if(w)for(i=0;i<VS.length;i++)if(VS[i].name===w)return VS[i];for(p=0;p<PREF.length;p++)for(i=0;i<VS.length;i++)if(VS[i].name.indexOf(PREF[p])===0)return VS[i];return VS[0]||null}
-var keep=null;
-function speak(t,rate){t=plain(t).replace(/…/g,"");rate=rate||.86+.05*S.lv;return new Promise(function(res){var n=t.split(/\s+/).length,done=false,to;function fin(){if(done)return;done=true;clearTimeout(to);res()}
-  if(!window.speechSynthesis){setTimeout(fin,n*330);return}
-  speechSynthesis.cancel();var u=new SpeechSynthesisUtterance(t),vo=voice();keep=u;u.lang="en-US";if(vo)u.voice=vo;u.rate=rate;u.onend=fin;u.onerror=fin;to=setTimeout(fin,2200+n*620/rate);speechSynthesis.speak(u)})}
-function hush(){if(window.speechSynthesis)speechSynthesis.cancel()}
-
-/* ---------- 听写与听清度 ---------- */
-function SRC(){return window.SpeechRecognition||window.webkitSpeechRecognition}
-var HOM={read:"reed",reeds:"reed",whole:"hole",lee:"li",league:"li",lie:"li",colour:"color",cannot:"can not"};
-function norm(s){return String(s).toLowerCase().replace(/[’‘]/g,"'").replace(/\bcan't\b/g,"can not").replace(/\bwon't\b/g,"will not").replace(/n't\b/g," not").replace(/\bits\b/g,"it is").replace(/\blet's\b/g,"let us").replace(/'s\b/g," is").replace(/'m\b/g," am").replace(/'re\b/g," are").replace(/'ll\b/g," will").replace(/'ve\b/g," have").replace(/'d\b/g," would").replace(/[^a-z0-9]+/g," ").trim().split(" ").filter(Boolean).map(function(w){return HOM[w]||w}).join(" ").split(" ").filter(Boolean)}
-function match(target,said){var ws=plain(target).split(/\s+/).filter(function(w){return/[a-z0-9]/i.test(w)}),a=[],own=[];ws.forEach(function(w,i){norm(w).forEach(function(t){a.push(t);own.push(i)})});
-  var b=norm(said),n=a.length,m=b.length,dp=[],i,j;for(i=0;i<=n;i++)dp.push(new Array(m+1).fill(0));
-  for(i=n-1;i>=0;i--)for(j=m-1;j>=0;j--)dp[i][j]=a[i]===b[j]?dp[i+1][j+1]+1:Math.max(dp[i+1][j],dp[i][j+1]);
-  var hit=ws.map(function(){return false});i=0;j=0;while(i<n&&j<m){if(a[i]===b[j]){hit[own[i]]=true;i++;j++}else if(dp[i+1][j]>=dp[i][j+1])i++;else j++}
-  return{pct:n?Math.round(dp[0][0]/n*100):0,hit:hit,ws:ws}}
-function has(said,cue){var a=" "+norm(said).join(" ")+" ",c=" "+norm(cue).join(" ")+" ";return a.indexOf(c)>=0}
-var LS=null; /* 当前这次听 */
-/* o: max 最长毫秒, first 等开口毫秒, sil 停顿多久算说完, minw 至少几词才因停顿结束, target 说全就立刻结束, part 回调 */
-function listen(o){return new Promise(function(res){var C=SRC(),r,fin=[],alts=[],txt="",done=false,ts,tm,err="",ended=false;
-  function out(){if(done)return;done=true;clearTimeout(ts);clearTimeout(tm);LS=null;if(r){r.onresult=r.onend=r.onerror=null;try{r.abort()}catch(e){}}res({t:txt.trim(),alts:alts,err:err})}
-  function stop(){if(done||ended)return;ended=true;clearTimeout(ts);if(r){try{r.stop()}catch(e){}setTimeout(out,650)}else out()}
-  LS={stop:stop,kill:out};tm=setTimeout(stop,o.max);
-  if(!C||o.nosr){return}
-  try{r=new C()}catch(e){r=null;err="none";return out()}
-  r.lang="en-US";r.interimResults=true;r.continuous=!MOB||!!o.long;r.maxAlternatives=3;
-  function idle(ms){clearTimeout(ts);ts=setTimeout(function(){if(txt&&o.minw&&norm(txt).length<o.minw)return;stop()},ms)}
-  if(o.first)idle(o.first);
-  r.onresult=function(e){var s="",al="";for(var i=0;i<e.results.length;i++){var x=e.results[i];s+=x[0].transcript+" ";if(x.isFinal&&x.length>1)for(var k=1;k<x.length;k++)alts.push(x[k].transcript)}
-    txt=s;if(o.part)o.part(s);if(o.target&&match(o.target,s).pct>=98){return out()}if(ended&&e.results[e.results.length-1].isFinal)return out();idle(o.sil)};
-  r.onerror=function(e){err=e.error;if(e.error!=="no-speech"&&e.error!=="aborted")out()};
-  r.onend=function(){if(!done){if(o.long&&!ended&&!err){try{r.start();return}catch(e){}}out()}};
-  try{r.start()}catch(e){err="start";out()}})}
-
-/* ---------- 画面 ---------- */
-function orbS(c,t,h){orb.className=c;orb.textContent=t;orb.disabled=!c||c==="hear";hint.textContent=h||""}
-function lineHtml(en,mode,hit){var i=-1,inb=false;return en.split(/\s+/).map(function(w){var st=w[0]==="*";if(st)inb=true;var b=inb,c="";if(/\*[^\w]*$/.test(st?w.slice(1):w))inb=false;var p=plain(w);if(/[a-z0-9]/i.test(p))i++;
-  if(hit)c=hit[i]?"hit":(mode==="live"?(b?(S.lv>=1.7?"hid":""):(S.lv>=2.4?"hid":"")):"miss");else if(mode==="live"&&((b&&S.lv>=1.7)||S.lv>=2.4))c="hid";
-  return b?'<b class="'+c+'">'+esc(p)+"</b>":'<span class="'+c+'">'+esc(p)+"</span>"}).join(" ")}
-function draw(h){v.className="";v.innerHTML=h}
-function bars(){bar.innerHTML=G.b.map(function(b,i){return'<i class="'+(b.res||(i===G.n?"on":""))+'"></i>'}).join("")}
-
-/* ---------- 一局 ---------- */
-var G=null,RUN=0,rec=null;
-function dead(id){return id!==RUN}
-function plan(x){var r=x.r,b=[],w=S.again.length&&!r.long?S.again[0]:null,e=r.e.map(function(l){return{k:"e",l:l}}),f=r.f.map(function(l){return{k:"f",l:[l[1],l[2],"换个更强的说法"],w:l[0]}}),a=r.a.map(function(q){return{k:"a",q:q}});
-  if(w)b.push({k:"e",l:[w[0],w[1],"上次没说清，再来一次"],old:1});
-  if(r.long)b=b.concat(e);else b=b.concat([e[0],f[0],e[1],f[1],e[2]],a);
-  b.push({k:"s",s:r.s,sec:r.long?60:15});return b}
-function home(){RUN++;hush();if(LS)LS.kill();stopRec();G=null;bar.innerHTML="";var x=cur(),n=streak();
-  hr.innerHTML=(n?"🔥 "+n+" 天　":"")+'<button id="more">更多</button>';$("more").onclick=more;
-  draw('<div class="tag">'+esc(x.t.name)+" · 第 "+(x.j+1)+" 局</div><div class=\"line en\">"+esc(x.r.t)+'</div><div class="zh">'+esc(x.r.zh)+"</div>");
-  orbS("go","开始","点一下就开始。它说一句，你说一句，约 90 秒。");orb.focus({preventScroll:true})}
-async function mic(){/* 首次一起把麦克风权限问完，不占用这一局的时间 */
-  if(IOS||S.mic||!navigator.mediaDevices)return true;hint.textContent="请在浏览器弹出的小窗里点「允许」";
-  try{var s=await navigator.mediaDevices.getUserMedia({audio:true});s.getTracks().forEach(function(t){t.stop()});S.mic=1;save();return true}catch(e){return false}}
-async function start(){ac();if(playing){playing.pause();playing=null}hush();var id=++RUN,x=cur();
-  hr.innerHTML='<button id="quit">退出</button>';$("quit").onclick=home;orbS("hear","……","");
-  var ok=await mic();if(dead(id))return;if(!ok)return blocked(id);
-  G={x:x,b:plan(x),n:0,t0:performance.now(),sc:[],miss:[],said:0,combo:0,re:0,empty:0,id:id,blob:null};
-  
-  for(G.n=0;G.n<G.b.length;G.n++){var b=G.b[G.n];var lim=b.k==="s"?1e9:b.k==="a"?69e3:x.r.long?28e3:40e3; /* 跟读超时就让路，接招和上台一定留住 */if(performance.now()-G.t0>lim)continue;bars();
-    await({e:doLine,f:doLine,a:doAsk,s:doStage})[b.k](b,id);if(dead(id))return}
-  finish()}
-function blocked(id){RUN++;bar.innerHTML="";draw('<div class="line">麦克风还没打开</div><div class="zh">点地址栏左边的小图标，把「麦克风」改成「允许」，再点下面。</div>');orbS("go","再试","");hr.innerHTML='<button id="q2">返回</button>';$("q2").onclick=home;S.mic=0;save()}
-/* 统一处理：没权限、没声音、手机要点一下 */
-async function hearYou(o,id,show){if(o.nosr||!SRC()){orbS("talk","说","这个浏览器不能打分，照样大声说。说完点一下");var r0=await listen(Object.assign({},o,{nosr:1,max:o.nmax||o.max}));return{t:"",none:1}}
-  if(G.tap){await tapToTalk(id);if(dead(id))return{t:""}}
-  orbS("talk","说",show||"");var r=await listen(o);if(dead(id))return r;
-  if(/not-allowed|service-not-allowed|start/.test(r.err)&&!G.tap){G.tap=1;await tapToTalk(id);if(dead(id))return r;orbS("talk","说",show||"");r=await listen(o);if(dead(id))return r}
-  if(/not-allowed|audio-capture/.test(r.err)){blocked(id);return r}
-  if(/service-not-allowed|network|language/.test(r.err)){r.none=1;hint.textContent="这一句没法打分，继续"}
-  if(r.t){G.empty=0;G.said+=norm(r.t).length}else if(!r.none){G.empty++;if(G.empty>=3){await silent(id)}}
-  return r}
-function tapToTalk(id){return new Promise(function(res){orbS("go","点我说","手机上每句点一下");tapCb=function(){tapCb=null;res()}})}
-function silent(id){return new Promise(function(res){hint.textContent="";draw('<div class="line">听不到你的声音</div><div class="zh">看看麦克风有没有插好、有没有静音。</div>');orbS("go","继续","");var t=performance.now();tapCb=function(){tapCb=null;G.empty=0;G.t0+=performance.now()-t;res()}})}
-var tapCb=null;
-
-function lv8(ok){S.lv=Math.max(1,Math.min(3,S.lv+(ok?.1:-.4)))}   /* 平衡点约十句对八句 */
-async function doLine(b,id){var l=b.l,en=l[0],zh=l[1],tag=b.k==="f"?"换个更强的说法":"跟着说",best=null,tries=0;
-  function scr(mode,hit,fb){draw('<div class="tag">'+tag+"</div>"+(b.w?'<div class="weak en cut">'+esc(b.w)+"</div>":"")+'<div class="line en">'+lineHtml(en,mode,hit)+'</div><div class="zh">'+esc(zh)+'</div><div class="by">'+(b.k==="f"?"":esc(l[2]))+'</div><div class="fb">'+(fb||"")+"</div>")}
-  if(b.w){draw('<div class="tag">'+tag+'</div><div class="weak en">'+esc(b.w)+"</div>");orbS("hear","听","");await speak(b.w,1.05);if(dead(id))return}
-  for(;;){scr("");orbS("hear","听","");await speak(en,tries?.7:0);if(dead(id))return;await wait(120);if(dead(id))return;scr("live");
-    var n=norm(en).length,r=await hearYou({max:2600+n*620,nmax:1200+n*430,first:4200,sil:n>9?1300:950,target:en,part:function(s){var q=v.querySelector(".line");if(q)q.innerHTML=lineHtml(en,"live",match(en,s).hit)}},id);
-    if(dead(id))return;if(r.none){b.res="good";return}
-    var m=match(en,r.t);r.alts.forEach(function(a){var k=match(en,a);if(k.pct>m.pct)m=k});
-    if(!best||m.pct>best.pct)best=m;
-    if(!r.t){if(!tries&&G.re<2){tries++;G.re++;scr("",null,'<span class="n">没听到，再来一次</span>');orbS("","","");await wait(500);if(dead(id))return;continue}scr("",null,"先听着，往下走");await wait(600);b.res="bad";return}
-    var ok=m.pct>=70;
-    if(ok){G.combo++;fx.good(G.combo)}else{G.combo=0;fx.bad()}
-    var word=m.pct>=95?"漂亮":m.pct>=85?"很清楚":ok?"过":"差一点";
-    scr("",m.hit,'<span class="'+(ok?"g":"n")+'">'+m.pct+" 分　"+word+(ok&&G.combo>2?"　连对 "+G.combo:"")+"</span>");orbS("",ok?"✓":"","");
-    if(!tries)lv8(ok);
-    if(!ok&&!tries&&G.re<2&&performance.now()-G.t0<5e4){tries++;G.re++;hint.textContent="慢一点，再来一次";await wait(1100);if(dead(id))return;continue}
-    b.res=best.pct>=70?"good":"bad";G.sc.push(best.pct);
-    best.ws.forEach(function(w,i){w=w.replace(/[^A-Za-z'’-]/g,"");if(!best.hit[i]&&w.length>3&&G.miss.indexOf(w)<0)G.miss.push(w)});
-    S.again=S.again.filter(function(a){return a[0]!==en});if(best.pct<70)S.again.push([en,zh]);S.again=S.again.slice(-12);save();bars();
-    await wait(ok?850:1500);return}}
-async function doAsk(b,id){var q=b.q;
-  function scr(x){draw('<div class="tag">有人问你，接一句</div><div class="line en">'+esc(q[0])+'</div><div class="zh">'+esc(q[1])+"</div>"+x)}
-  var st='<div class="start en">'+esc(q[2])+"</div>";scr(st);orbS("hear","听","");await speak(q[0]);if(dead(id))return;await wait(120);if(dead(id))return;
-  scr(st+'<div class="live en" id="lv"></div>');
-  var r=await hearYou({max:9e3,first:5500,sil:1700,minw:3,part:function(s){var e=$("lv");if(e)e.textContent=s}},id,"用金色的字起头，接下去说。说完停住");
-  if(dead(id))return;var n=norm(r.t).length,ok=r.none||n>=5;b.res=ok?"good":"bad";if(ok){G.combo++;fx.good(G.combo)}else fx.bad();bars();
-  draw('<div class="tag">'+(ok?"接住了":n?"再多说几个字":"没听到")+'，也可以这样说</div><div class="line en" style="font-size:clamp(25px,3.4vw,38px)">'+esc(q[3])+"</div>"+(r.t?'<div class="live en">你说：'+esc(r.t)+"</div>":""));orbS("",ok?"✓":"","");await wait(2600)}
-
-/* ---------- 上台 ---------- */
-function stopRec(){if(rec){try{if(rec.r.state!=="inactive")rec.r.stop()}catch(e){}rec.s.getTracks().forEach(function(t){t.stop()});rec=null}}
-async function startRec(){if(!navigator.mediaDevices||!window.MediaRecorder)return;try{var s=await navigator.mediaDevices.getUserMedia({audio:true}),r=new MediaRecorder(s),c=[],o={r:r,s:s};r.ondataavailable=function(e){if(e.data.size)c.push(e.data)};o.done=new Promise(function(res){r.onstop=function(){s.getTracks().forEach(function(t){t.stop()});res(c.length?new Blob(c,{type:r.mimeType||"audio/webm"}):null)}});r.start();rec=o}catch(e){rec=null}}
-async function doStage(b,id){var s=b.s,said="";
-  function scr(left){draw('<div class="tag">上台 · '+b.sec+" 秒</div><div class=\"line en\">"+esc(s.q)+'</div><div class="zh">'+esc(s.zh)+'</div><div class="cues en">'+s.cues.map(function(c){return'<span class="'+(has(said,c)?"used":"")+'">'+esc(c)+"</span>"}).join("")+'</div><div class="live en">'+esc(said.length>150?"…"+said.slice(-150):said)+"</div>")}
-  scr();fx.stage();orbS("hear","听","金字和下面几个说法，刚才都练过");await speak(s.q);if(dead(id))return;await wait(b.sec>20?1500:500);if(dead(id))return;
-  await startRec();if(dead(id)){stopRec();return}
-  if(MOB&&!rec&&SRC()&&G.tap){await tapToTalk(id);if(dead(id))return}
-  var left=b.sec;orbS("talk",String(left),"说完点一下圆钮，或者说到时间到");
-  var iv=setInterval(function(){left--;if(dead(id)||left<0){clearInterval(iv);return}orb.textContent=left},1000);
-  var r=await listen({max:b.sec*1000,long:1,first:0,sil:b.sec>20?6000:3500,minw:b.sec>20?45:14,nosr:MOB&&!!rec,part:function(t){said=t;scr()}});
-  clearInterval(iv);if(dead(id)){stopRec();return}
-  said=r.t||said;if(rec){var o=rec;rec=null;try{o.r.stop()}catch(e){}G.blob=await Promise.race([o.done,wait(1500).then(function(){return null})])}
-  if(dead(id))return;G.stage=said;G.used=s.cues.filter(function(c){return has(said,c)}).length;G.cues=s.cues.length;G.said+=norm(said).length;
-  b.res=said&&norm(said).length>=(b.sec>20?40:10)||(!said&&G.blob&&(MOB||!SRC()))?"good":"bad";bars()}
-
-/* ---------- 结束：听自己，再接下一问 ---------- */
-var playing=null;
-function finish(){var x=G.x,sc=G.sc.length?Math.round(G.sc.reduce(function(a,b){return a+b},0)/G.sc.length):null,k=x.t.id+x.j,old=S.best[k],s=x.r.s,g=G;
-  if(sc!=null&&(old==null||sc>old))S.best[k]=sc;S.rounds++;S.words+=g.said;S.i=(S.i+1)%ALL.length;save();markDay();fx.end();RUN++;
-  var n=norm(g.stage||"").length,um=((g.stage||"").match(/\b(u+h+|u+m+|you know|okay)\b/gi)||[]).length;
-  hr.innerHTML="🔥 "+streak()+' 天　<button id="hm">首页</button>';$("hm").onclick=function(){stopPlay();home()};
-  draw('<div class="tag">'+(sc!=null?"听清度 "+sc+" 分"+(old!=null&&sc>old?"，破了自己的纪录":""):"这一局完成")+(g.said?"　·　开口 "+g.said+" 个词":"")+(n?"　·　上台用上 "+g.used+"/"+g.cues+" 个说法":"")+(um?"　·　填空词 "+um+" 个，换成停顿":"")+"</div>"+
-    (g.miss.length?'<div class="chips en">'+g.miss.slice(0,4).map(function(w){return'<button data-w="'+esc(w)+'">'+esc(w)+"</button>"}).join("")+"</div>":"")+
-    "<div>"+(g.blob?'<button class="lnk" id="me">▶ 听我自己</button>':"")+'<button class="lnk" id="md">▶ 听示范</button></div>'+
-    '<div class="tag" style="margin-top:26px;min-height:0">下一问</div><div class="line en">'+esc(x.r.next)+'</div><div class="zh">'+esc(x.r.nzh)+"</div>");
-  v.querySelectorAll("[data-w]").forEach(function(b){b.onclick=function(){stopPlay();speak(b.dataset.w,.75)}});
-  $("md").onclick=function(){stopPlay();speak(s.m)};
-  if(g.blob){var u=URL.createObjectURL(g.blob),a=new Audio(u);$("me").onclick=function(){stopPlay();playing=a;a.currentTime=0;a.play().catch(function(){})};
-    if(x.r.long)keepTalk(x.r.t,g.blob);setTimeout(function(){if(!G||G!==g||playing)return;playing=a;hint.textContent="正在放你刚才的录音";a.onended=function(){if(G===g)hint.textContent=""};a.play().catch(function(){hint.textContent=""})},900)}
-  orbS("go","下一局","")}
-function stopPlay(){hush();if(playing){playing.pause();playing=null}hint.textContent=""}
-
-/* ---------- 我的演讲（只存在这台设备） ---------- */
-function db(){return new Promise(function(res,rej){var q=indexedDB.open("dojo2",1);q.onupgradeneeded=function(){q.result.createObjectStore("talks",{keyPath:"id",autoIncrement:true})};q.onsuccess=function(){res(q.result)};q.onerror=rej})}
-async function keepTalk(t,b){try{var d=await db();d.transaction("talks","readwrite").objectStore("talks").add({t:t,d:new Date().toLocaleDateString("zh-CN"),b:b})}catch(e){}}
-async function talks(){try{var d=await db();return await new Promise(function(r){var q=d.transaction("talks").objectStore("talks").getAll();q.onsuccess=function(){r(q.result.reverse())};q.onerror=function(){r([])}})}catch(e){return[]}}
-
-/* ---------- 更多 ---------- */
-async function more(){RUN++;var id=RUN;hush();bar.innerHTML="";hr.innerHTML='<button id="bk">返回</button>';$("bk").onclick=home;lv();var ts=await talks();if(dead(id))return;var vo=voice(),k=0;
-  draw('<div class="list"><h2>我的演讲</h2><div id="tk">'+(ts.length?"":"<small>每个话题的第五局是 60 秒登台，录音会存在这里，只存这台设备。</small>")+"</div>"+
-   D.topics.map(function(t){return"<h2>"+esc(t.name)+"</h2>"+t.rounds.map(function(r,j){var i=k++,b=S.best[t.id+j];return'<button class="it" data-i="'+i+'"><span class="en">'+esc(r.t)+"</span> <small>"+esc(r.zh)+(b!=null?"　最好 "+b+" 分":"")+"</small></button>"}).join("")}).join("")+
-   '<h2>朗读的声音</h2><select id="vs" aria-label="朗读的声音">'+VS.map(function(x){return"<option"+(vo&&vo.name===x.name?" selected":"")+">"+esc(x.name)+"</option>"}).join("")+'</select><h2>旧版</h2><a class="lnk" href="prev/">打开上一版（我的课、记词卡、坦克英语）</a></div>');
-  v.className="top";ts.forEach(function(t){var d=document.createElement("div"),a=document.createElement("audio");d.innerHTML="<small>"+esc(t.d)+"</small>　<span class=\"en\">"+esc(t.t)+"</span>";a.controls=true;a.src=URL.createObjectURL(t.b);d.appendChild(a);$("tk").appendChild(d)});
-  v.querySelectorAll("[data-i]").forEach(function(b){b.onclick=function(){S.i=+b.dataset.i;save();start()}});
-  $("vs").onchange=function(e){S.voice=e.target.value;save();speak("Hey friends, great to see you.")};
-  orbS("go","开始","")}
-
-/* ---------- 唯一的按钮 ---------- */
-orb.onclick=function(){if(tapCb){tapCb();return}if(LS){LS.stop();return}if(orb.className==="go"){start()}};
-document.addEventListener("keydown",function(e){if(e.code==="Space"&&!/BUTTON|SELECT|A|AUDIO/.test(document.activeElement.tagName)){e.preventDefault();if(!orb.disabled)orb.click()}});
-document.addEventListener("visibilitychange",function(){if(document.hidden&&G&&LS)home()});
-window.__dojo={S:S,match:match,get G(){return G}};
-home();
-})();
-</script>
+<footer><button id="orb"></button><div id="hint" role="status"></div><div id="act"></div></footer>
+<script src="data.js?v=9"></script>
+<script src="app.js?v=9"></script>
 </body></html>
