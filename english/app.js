@@ -36,10 +36,13 @@ function lv(){VS=(window.speechSynthesis?speechSynthesis.getVoices():[]).filter(
 if(window.speechSynthesis){lv();speechSynthesis.onvoiceschanged=lv}
 function voice(){if(!VS.length)lv();var w=S.voice||rd("dojo.v2").voice||rd("dojo.v1").voice,i,p;if(w)for(i=0;i<VS.length;i++)if(VS[i].name===w)return VS[i];for(p=0;p<PREF.length;p++)for(i=0;i<VS.length;i++)if(VS[i].name.indexOf(PREF[p])===0)return VS[i];return VS[0]||null}
 var keep=null,cut=null;
-function speak(t,rate){t=plain(t);return new Promise(function(res){var n=t.split(" ").length,done=false,to;function fin(){if(done)return;done=true;clearTimeout(to);cut=null;res()}
+function speakWeb(t,rate){return new Promise(function(res){var n=t.split(" ").length,done=false,to;function fin(){if(done)return;done=true;clearTimeout(to);cut=null;res()}
   cut=fin;if(!window.speechSynthesis){setTimeout(fin,n*400/rate);return}
   speechSynthesis.cancel();var u=new SpeechSynthesisUtterance(t),vo=voice();keep=u;u.lang="en-US";if(vo)u.voice=vo;u.rate=rate;u.onend=fin;u.onerror=fin;to=setTimeout(fin,2500+n*650/rate);speechSynthesis.speak(u)})}
-function hush(){if(window.speechSynthesis)speechSynthesis.cancel();if(cut)cut()}
+var AZOFF="";function useAz(){return!!(window.JUDGE&&JUDGE.on()&&!AZOFF)}
+function speak(t,rate){t=plain(t);if(useAz())return JUDGE.say(t,rate).then(function(ok){if(!ok)return speakWeb(t,rate)});return speakWeb(t,rate)}
+function hush(){if(window.speechSynthesis)speechSynthesis.cancel();if(cut)cut();if(window.JUDGE)JUDGE.hush()}
+var AZMSG={auth:"裁判的密钥不对或过期了",quota:"本月免费额度用完了",network:"裁判连不上网",sdk:"裁判没加载出来"};
 
 /* ---------- 听写与比对 ---------- */
 function SRC(){return window.SpeechRecognition||window.webkitSpeechRecognition}
@@ -75,7 +78,7 @@ function acts(a){act.innerHTML="";a.forEach(function(x){var b=document.createEle
 function top(n){$("no").innerHTML=n==null?"":'第 <b>'+(n+1)+"</b> / "+L.length+" 句";$("bar").firstChild.style.width=learned()/L.length*100+"%"}
 /* st: {seg:只读这一段(空=整句), hit:这一段每个词对没对, bad:要标红的词, win} */
 function draw(l,steps,on,st,fb){var i=-1,ws=parse(l.en);
-  v.className="";v.innerHTML='<div id="step">'+steps.map(function(s,j){return'<span class="'+(j<on?"ok":j===on?"on":"")+'">'+(j<on?"✓ ":"")+s+"</span>"}).join("")+'</div><div class="line en'+(st.win?" win":"")+'">'+ws.map(function(x){var c="",inn=st.seg==null||x.seg===st.seg;if(inn){i++;if(st.hit&&st.hit[i])c="hit";else if(st.bad&&st.bad[i])c="miss"}else c="dim";return(x.key?'<b class="':'<span class="')+c+'">'+esc(x.w)+(x.key?"</b>":"</span>")}).join(" ")+'</div><div class="zh">'+esc(l.zh)+'</div><div class="key"><b class="en">'+esc(l.k)+"</b>"+esc(l.kz)+'</div><div class="fb" role="status">'+(fb||"")+"</div>"}
+  v.className="";v.innerHTML='<div id="step">'+steps.map(function(s,j){return'<span class="'+(j<on?"ok":j===on?"on":"")+'">'+(j<on?"✓ ":"")+s+"</span>"}).join("")+'</div><div class="line en'+(st.win?" win":"")+'">'+ws.map(function(x){var c="",inn=st.seg==null||x.seg===st.seg;if(inn){i++;if(st.hit&&st.hit[i])c="hit";else if(st.bad&&st.bad[i])c="miss"}else c="dim";return(x.key?'<b class="':'<span class="')+c+'">'+esc(x.w)+(x.key?"</b>":"</span>")}).join(" ")+'</div><div class="zh">'+esc(l.zh)+'</div><div class="key"><b class="en">'+esc(l.k)+"</b>"+esc(l.kz)+'</div><div class="fb" role="status">'+(fb||"")+"</div>"+(st.pitch?'<canvas id="pc" class="pc" aria-label="语调曲线"></canvas><div class="leg"><i class="m"></i>示范　<i class="y"></i>你</div>':"");if(st.pitch)JUDGE.plot($("pc"),st.pitch.model,st.pitch.mine)}
 function msg(t,z){v.className="";v.innerHTML='<div class="line">'+t+'</div><div class="zh">'+z+"</div>"}
 function tap(label,h){return new Promise(function(res){orbS("go",label,h);tapCb=function(x){tapCb=null;res(x)}})}
 
@@ -87,13 +90,27 @@ async function drill(l,id,o){var ws=parse(l.en).filter(function(x){return o.seg=
   G.replay=0;
   for(;;){
     await gate(id,l);if(dead(id))return"";if(G.replay){G.replay=0;slow=true}
-    acts([["🐢 慢速再听",function(){G.replay=1;hush();if(LS)LS.kill();if(tapCb)tapCb()}]]);
+    acts([["🐢 慢速再听",function(){G.replay=1;hush();if(LS)LS.kill();if(window.JUDGE)JUDGE.stop();if(tapCb)tapCb()}]]);
     draw(l,o.steps,o.on,{seg:o.seg,bad:bad},bad?'<span class="n">红色的词没读对，再听一遍</span>':o.fb||"");
     orbS("hear","听",slow?"慢速示范，先听":"正常速度，先听");
     await speak(text,slow?(fails>=3?.5:SLOW):NORMAL);if(dead(id))return"";if(G.replay){G.replay=0;slow=true;continue}if(G.pause)continue;
     await wait(150);if(dead(id))return"";if(G.replay)continue;
     if(G.tap){await tap("点我读","听完了，点一下再读");if(dead(id))return"";if(G.replay)continue}
     draw(l,o.steps,o.on,{seg:o.seg,bad:bad});orbS("talk","该你读","读完自动判，不用点");
+    if(useAz()){var keys=ws.map(function(x){return o.seg==null&&x.key}),ar=await JUDGE.assess(text,{max:6000+n*1200,words:ws.map(function(x){return x.w})});
+    if(dead(id))return"";if(G.replay){G.replay=0;slow=true;continue}if(G.pause||document.hidden)continue;
+    if(ar.err==="denied"){await blocked(id);return""}
+    if(ar.err){AZOFF=ar.err;acts([]);msg(AZMSG[ar.err]||"裁判出错了","这一局先用只认词的老办法，下次打开道场会再接裁判。");await tap("继续","");if(dead(id))return"";continue}
+    if(ar.empty){mute++;if(mute>=2){mute=0;acts([]);msg("听不到你的声音","看看麦克风有没有插好、有没有静音。");await tap("继续","");if(dead(id))return""}else{draw(l,o.steps,o.on,{seg:o.seg,bad:bad},'<span class="n">没听到，再来一次</span>');orbS("","","");await wait(700);if(dead(id))return""}continue}
+    mute=0;JUDGE.track(ar);var vd=JUDGE.verdict(ar,keys),ex=JUDGE.explain(ar),pt={model:ar.model,mine:ar.mine};
+    if(vd.pass){acts([]);draw(l,o.steps,o.on,{seg:o.seg,hit:vd.hit,pitch:pt},'<span class="g">'+esc(JUDGE.scores(ar))+"</span>");await wait(1200);if(dead(id))return"";return{first:fails===0,hit:vd.hit}}
+    fails++;G.combo=0;bad=vd.hit.map(function(h){return!h});fx.bad();acts([]);
+    draw(l,o.steps,o.on,{seg:o.seg,bad:bad,hit:vd.hit,pitch:pt},'<span class="n">'+esc(JUDGE.scores(ar))+'</span><div class="tip">'+esc(ex.text)+"</div>");orbS("bad","再来","");
+    await wait(3000);if(dead(id))return"";
+    if(ex.worst&&!ex.worst.omit&&ws.length>1&&fails<=3){if(await fixWord(l,id,o,ex,bad)===false)return""}
+    if(fails>=3)slow=true;
+    if(fails>=4){var pk=tap("再读","慢速再听一遍，接着读");acts([["先跳过这句",function(){if(tapCb)tapCb("skip")}]]);var xx=await pk;if(dead(id))return"";if(xx==="skip")return"skip"}
+    continue}
     var r=await listen({target:text,first:6000,sil:1600,max:5000+n*1100,part:function(s){if(!dead(id))draw(l,o.steps,o.on,{seg:o.seg,bad:bad,hit:match(text,s).hit})}});
     if(dead(id))return"";
     if(G.replay){G.replay=0;slow=true;continue}if(G.pause||document.hidden)continue;
@@ -110,6 +127,18 @@ async function drill(l,id,o){var ws=parse(l.en).filter(function(x){return o.seg=
     if(fails>=3)slow=true;
     if(fails>=4){var pick=tap("再读","慢速再听一遍，接着读");acts([["先跳过这句",function(){if(tapCb)tapCb("skip")}]]);var x=await pick;if(dead(id))return"";if(x==="skip")return"skip"}
   }}
+/* 单练错得最重的那个词：慢速示范 → 读 → 打分，最多三次，然后回到整句 */
+async function fixWord(l,id,o,ex,bad){var w=ex.worst.w.replace(/^[^A-Za-z]+|[^A-Za-z'’]+$/g,"");if(!w)return true;var L=JUDGE.lvl(),note=ex.text;
+  for(var t=0;t<3;t++){await gate(id,l);if(dead(id))return false;
+  draw(l,o.steps,o.on,{seg:o.seg,bad:bad},'<span class="n">单练「'+esc(w)+'」</span><div class="tip">'+esc(note)+"</div>");orbS("hear","听","慢速示范这个词");
+  await speak(w,.5);if(dead(id))return false;if(G.replay){G.replay=0;continue}
+  orbS("talk","读这个词","");var ar=await JUDGE.assess(w,{max:5000,words:[w]});if(dead(id))return false;if(G.replay){G.replay=0;continue}
+  if(ar.err)return true;if(ar.empty)continue;JUDGE.track(ar);
+  var pw=ar.words[0],ok=!!pw&&pw.err!=="Omission"&&pw.acc>=L.pass&&pw.ph.every(function(p){return p.acc>=L.floor});
+  if(!ok)note=JUDGE.explain(ar).text||note;
+  draw(l,o.steps,o.on,{seg:o.seg,bad:bad},'<span class="'+(ok?"g":"n")+'">「'+esc(w)+"」"+Math.round(pw?pw.acc:0)+" 分"+(ok?"，好，回到整句":"")+"</span>"+(ok?"":'<div class="tip">'+esc(note)+"</div>"));
+  await wait(ok?900:1800);if(dead(id))return false;if(ok)return true}
+  return true}
 async function blocked(id){acts([]);msg("麦克风还没打开","点地址栏左边的小图标，把「麦克风」改成「允许」，再点「再试」。");await tap("再试","");if(!dead(id))start()}
 
 /* ---------- 教一句：慢读 → 精读；回炉只精读 ---------- */
@@ -130,8 +159,8 @@ function skip(l){if(!S.p[l.n])S.p[l.n]={b:0,due:0,skip:1};else if(!S.p[l.n].skip
 
 async function mic(){if(IOS||S.mic||!navigator.mediaDevices)return true;hint.textContent="请在浏览器弹出的小窗里点「允许」";
   try{var s=await navigator.mediaDevices.getUserMedia({audio:true});s.getTracks().forEach(function(t){t.stop()});S.mic=1;save();return true}catch(e){return false}}
-async function start(only){ac();hush();tapCb=null;var id=++RUN;G={combo:0,got:0,pause:0,replay:0};acts([]);hr.innerHTML='<button id="quit">停下</button>';$("quit").onclick=home;
-  if(!SRC()){msg("这个浏览器听不了你读","请用电脑上的 Chrome 打开。");orbS("","","");return}
+async function start(only){ac();if(window.JUDGE)JUDGE.warm();hush();tapCb=null;var id=++RUN;G={combo:0,got:0,pause:0,replay:0};acts([]);hr.innerHTML='<button id="quit">停下</button>';$("quit").onclick=home;
+  if(!SRC()&&!useAz()){msg("这个浏览器听不了你读","请用电脑上的 Chrome 打开。");orbS("","","");return}
   orbS("hear","……","");if(!await mic()){if(!dead(id)){S.mic=0;await blocked(id)}return}if(dead(id))return;
   var q=only?[]:dueList().slice(0,SET),l,rev,r,done=0,seen={};
   if(only){seen[only.n]=1;r=await teach(only,id,false);if(!r||dead(id))return}
@@ -141,20 +170,39 @@ async function start(only){ac();hush();tapCb=null;var id=++RUN;G={combo:0,got:0,
   fx.set();home()}
 
 /* ---------- 首页与目录 ---------- */
-function home(){RUN++;tapCb=null;hush();if(LS)LS.kill();G=null;acts([]);var l=nextNew(),d=dueList().length,n=learned(),s=streak();top(l?l.n:null);
+function home(){RUN++;tapCb=null;hush();if(LS)LS.kill();if(window.JUDGE){JUDGE.stop();JUDGE.closeMic()}G=null;acts([]);var l=nextNew(),d=dueList().length,n=learned(),s=streak();top(l?l.n:null);
   hr.innerHTML=(s?"🔥 "+s+" 天　":"")+'<button id="more">目录</button>';$("more").onclick=more;
   if(!l&&!d){msg("100 句全部学会","到日子会自动请你回炉。想再练，点右上角「目录」挑一句。");orbS("","","");return}
   var show=l||dueList()[0];v.className="";v.innerHTML='<div class="zh" style="margin:0 0 14px">'+(d?"先回炉 "+Math.min(d,SET)+" 句，再学新的":esc(show.g))+'</div><div class="line en">'+esc(plain(show.en))+'</div><div class="zh">'+esc(show.zh)+'</div><div class="key"><b class="en">'+esc(show.k)+"</b>"+esc(show.kz)+"</div>";
   orbS("go",n||d?"接着学":"开始","听一句，读一句，读对了才往下走");orb.focus({preventScroll:true})}
+/* ---------- 目录里的「发音裁判」设置 ---------- */
+function opts(list,cur){return list.map(function(x){return'<option value="'+esc(x[0])+'"'+(x[0]===cur?" selected":"")+">"+esc(x[1])+"</option>"}).join("")}
+function azPanel(){if(!window.JUDGE)return"";var c=JUDGE.cfg(),lv=Object.keys(JUDGE.LEVELS).map(function(k){var x=JUDGE.LEVELS[k];return[k,x.name+"：整句 "+x.pass+" 分，每个音不低于 "+x.floor]}),wk=JUDGE.weak();
+ return'<h2>发音裁判（Azure 免费档）</h2><p class="note" id="azst">'+(c.key?(c.off?"已暂时关掉，现在只认词。":"已接上。每句逐音打分，读对了才过。"):"还没接上，现在只认词。填好区域和密钥就能逐音打分。")+"</p>"+
+ '<label>区域<select id="azr">'+opts(JUDGE.REGIONS,c.region||"eastus")+"</select></label>"+
+ '<label>密钥<input id="azk" type="password" autocomplete="off" spellcheck="false" placeholder="'+(c.key?"已保存（要换就粘新的）":"从 Azure 复制 KEY 1，粘贴到这里")+'"></label>'+
+ '<button class="btn" id="azs">保存并测试</button>'+
+ '<label>过关门槛<select id="azl">'+opts(lv,c.lvl||"std")+"</select></label>"+
+ '<label>示范声音<select id="azv">'+opts(JUDGE.VOICES,c.voice||JUDGE.VOICES[0][0])+"</select></label>"+
+ '<label class="chk"><input type="checkbox" id="azo"'+(c.off?" checked":"")+"> 暂时关掉裁判，只认词</label>"+
+ (wk.length?'<h2>你最要练的音</h2><p class="note">'+wk.map(function(x){return"/"+esc(x.p)+"/ 平均 "+x.avg+" 分"}).join("　")+"</p>":"")}
+function azBind(){if(!window.JUDGE||!$("azs"))return;var st=$("azst");
+ $("azr").onchange=function(e){JUDGE.set("region",e.target.value)};$("azl").onchange=function(e){JUDGE.set("lvl",e.target.value)};
+ $("azv").onchange=function(e){JUDGE.set("voice",e.target.value);if(useAz())speak("Hey friends, thanks for coming.",NORMAL)};
+ $("azo").onchange=function(e){JUDGE.set("off",e.target.checked);AZOFF="";st.textContent=e.target.checked?"已暂时关掉，现在只认词。":"已接上。每句逐音打分，读对了才过。"};
+ $("azs").onclick=async function(){var k=$("azk").value.trim();JUDGE.set("region",$("azr").value);if(k)JUDGE.set("key",k);$("azk").value="";if(!JUDGE.cfg().key){st.textContent="请先粘贴密钥。";return}
+  st.textContent="正在测试……";ac();var e=await JUDGE.test();AZOFF="";
+  st.textContent=e?(e==="auth"?"密钥或区域不对：密钥要用 KEY 1，区域要和 Azure 上建的一致。":e==="quota"?"本月免费额度用完了，下个月自动恢复。":"连不上 Azure，检查一下网络再试。"):"接上了，你应该听到一声 Ready。现在每句都逐音打分。";
+  if(!e){JUDGE.set("off",false);$("azo").checked=false}}}
 function more(){RUN++;tapCb=null;hush();acts([]);top(null);hr.innerHTML='<button id="bk">返回</button>';$("bk").onclick=home;lv();var vo=voice(),k=0;
   v.innerHTML='<div class="list"><h2>已学会 '+learned()+" / "+L.length+" 句</h2>"+DOJO3.groups.map(function(g){return"<h2>"+esc(g[0])+"</h2>"+g[1].map(function(x){var i=k++,p=S.p[i];return'<button class="it" data-i="'+i+'">'+(p?p.skip?"<small>跳过</small> ":'<span class="ok">✓</span> ':"")+(i+1)+'. <span class="en">'+esc(plain(x[0]))+"</span><br><small>"+esc(x[1])+"</small></button>"}).join("")}).join("")+
-   '<h2>示范的声音</h2><select id="vs" aria-label="示范的声音">'+VS.map(function(x){return"<option"+(vo&&vo.name===x.name?" selected":"")+">"+esc(x.name)+'</option>'}).join("")+'</select><h2>旧版</h2><a class="lnk" href="prev/">我的课、记词卡、坦克英语</a></div>';
+   azPanel()+'<h2>'+(useAz()?"浏览器自带的示范声音（裁判关掉时用）":"示范的声音")+'</h2><select id="vs" aria-label="示范的声音">'+VS.map(function(x){return"<option"+(vo&&vo.name===x.name?" selected":"")+">"+esc(x.name)+'</option>'}).join("")+'</select><h2>旧版</h2><a class="lnk" href="prev/">我的课、记词卡、坦克英语</a></div>';
   v.className="top";v.scrollTop=0;v.querySelectorAll("[data-i]").forEach(function(b){b.onclick=function(){start(L[+b.dataset.i])}});
-  $("vs").onchange=function(e){S.voice=e.target.value;save();speak("Hey friends, thanks for coming.",NORMAL)};orbS("","","点哪一句，就学哪一句")}
+  $("vs").onchange=function(e){S.voice=e.target.value;save();speakWeb("Hey friends, thanks for coming.",NORMAL)};azBind();orbS("","","点哪一句，就学哪一句")}
 
 orb.onclick=function(){if(tapCb){tapCb();return}if(LS){LS.stop();return}if(orb.className==="go")start()};
 document.addEventListener("keydown",function(e){if(e.code==="Space"&&!/BUTTON|SELECT|^A$/.test(document.activeElement.tagName)){e.preventDefault();if(!orb.disabled)orb.click()}});
-document.addEventListener("visibilitychange",function(){if(document.hidden&&G&&!tapCb){G.pause=1;hush();if(LS)LS.kill()}});
+document.addEventListener("visibilitychange",function(){if(document.hidden&&G&&!tapCb){G.pause=1;hush();if(LS)LS.kill();if(window.JUDGE)JUDGE.stop()}});
 window.__dojo={S:S,L:L,match:match,norm:norm,parse:parse,get G(){return G}};
 home();
 })();

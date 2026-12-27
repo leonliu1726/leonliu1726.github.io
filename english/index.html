@@ -36,7 +36,10 @@ footer{display:flex;flex-direction:column;align-items:center;gap:10px;padding:10
 .list{width:100%;max-width:680px;text-align:left}.list h2{font-size:18px;color:var(--ac);margin:22px 0 6px;font-weight:600}.list button.it{display:block;width:100%;text-align:left;padding:10px 0;border-bottom:1px solid var(--ln);min-height:46px}.list small{color:var(--dim)}.list .ok{color:var(--ok)}.list select{background:var(--pn);border:1px solid var(--ln);border-radius:8px;padding:10px;width:100%}
 .lnk{color:var(--dim);font-size:17px;text-decoration:underline;text-underline-offset:4px;display:inline-block;padding:10px 0}
 main.top{justify-content:flex-start;overflow:auto}
-@media (max-height:680px){#orb{width:96px;height:96px;font-size:19px}footer{padding-bottom:10px;gap:6px}.zh{margin-top:10px}.key{margin-top:8px}#step{margin-bottom:10px}.fb{margin-top:8px;min-height:36px}}
+.tip{font-size:19px;font-weight:400;color:#e9d9b8;line-height:1.5;margin:8px auto 0;max-width:760px}
+.pc{display:block;width:min(640px,92%);height:78px;margin:10px auto 0}.leg{font-size:14px;color:var(--dim);margin-top:2px}.leg i{display:inline-block;width:18px;height:3px;border-radius:2px;vertical-align:middle;margin:0 6px}.leg i.m{background:#d9a861}.leg i.y{background:#8fd08f}
+.list label{display:block;margin:10px 0;color:var(--dim);font-size:17px}.list label select,.list label input[type=password]{display:block;margin-top:4px;background:var(--pn);border:1px solid var(--ln);border-radius:8px;padding:10px;width:100%;color:var(--tx);font:inherit}.list label.chk input{width:auto;margin-right:8px}.list .note{color:#d5d2c8;font-size:17px;margin:4px 0}.list .btn{border:1px solid var(--ac);color:var(--ac);border-radius:999px;padding:8px 22px;margin:4px 0;min-height:44px}
+@media (max-height:680px){.pc{height:56px}.tip{font-size:17px}#orb{width:96px;height:96px;font-size:19px}footer{padding-bottom:10px;gap:6px}.zh{margin-top:10px}.key{margin-top:8px}#step{margin-bottom:10px}.fb{margin-top:8px;min-height:36px}}
 @media (prefers-reduced-motion:reduce){#orb.talk,.line.win,.pop{animation:none}}
 </style></head>
 <body>
@@ -44,5 +47,6 @@ main.top{justify-content:flex-start;overflow:auto}
 <main id="v"></main>
 <footer><button id="orb"></button><div id="hint" role="status"></div><div id="act"></div></footer>
 <script src="data.js?v=9"></script>
-<script src="app.js?v=9"></script>
+<script src="judge.js?v=1"></script>
+<script src="app.js?v=10"></script>
 </body></html>
