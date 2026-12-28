@@ -104,8 +104,8 @@ async function drill(l,id,o){var ws=parse(l.en).filter(function(x){return o.seg=
     if(ar.err==="gesture"){await tap("点我读","点一下，再开口读");if(dead(id))return"";continue}
     if(ar.err==="nosound"){acts([]);msg("麦克风没有声音进来","看看 Yeti 有没有插好、有没有静音，再点「再试」。");await tap("再试","");if(dead(id))return"";continue}
     if(ar.err){AZOFF=ar.err;acts([]);msg(AZMSG[ar.err]||"裁判出错了","这一局先用只认词的老办法，下次打开道场会再接裁判。");await tap("继续","");if(dead(id))return"";continue}
-    if(ar.empty){mute++;if(mute>=2){mute=0;acts([]);msg("麦克风收到的声音太小","看 Yeti 正面按钮：红灯在闪就是静了音，按一下；背后的旋钮往大拧到一半；嘴离正面一拳远。");await tap("继续","");if(dead(id))return""}else{draw(l,o.steps,o.on,{seg:o.seg,bad:bad},'<span class="n">没听到，再来一次</span>');orbS("","","");await wait(700);if(dead(id))return""}continue}
-    mute=0;JUDGE.track(ar);var vd=JUDGE.verdict(ar,keys),ex=JUDGE.explain(ar),pt={model:ar.model,mine:ar.mine};
+    if(ar.empty){mute++;if(mute>=3&&!G.heard){mute=0;acts([]);msg("麦克风收到的声音太小","看 Yeti 正面按钮：红灯在闪就是静了音，按一下；背后的旋钮往大拧到一半；嘴离正面一拳远。");await tap("继续","");if(dead(id))return""}else{draw(l,o.steps,o.on,{seg:o.seg,bad:bad},'<span class="n">没听到，再来一次</span>');orbS("","","");await wait(700);if(dead(id))return""}continue}
+    mute=0;G.heard=1;JUDGE.track(ar);var vd=JUDGE.verdict(ar,keys),ex=JUDGE.explain(ar),pt={model:ar.model,mine:ar.mine};
     if(vd.pass){acts([]);draw(l,o.steps,o.on,{seg:o.seg,hit:vd.hit,pitch:pt},'<span class="g">'+esc(JUDGE.scores(ar))+"</span>");await wait(1200);if(dead(id))return"";return{first:fails===0,hit:vd.hit}}
     fails++;G.combo=0;bad=vd.hit.map(function(h){return!h});fx.bad();acts([]);
     draw(l,o.steps,o.on,{seg:o.seg,bad:bad,hit:vd.hit,pitch:pt},'<span class="n">'+esc(JUDGE.scores(ar))+'</span><div class="tip">'+esc(ex.text)+"</div>");orbS("bad","再来","");
@@ -136,7 +136,7 @@ async function fixWord(l,id,o,ex,bad){var w=ex.worst.w.replace(/^[^A-Za-z]+|[^A-
   draw(l,o.steps,o.on,{seg:o.seg,bad:bad},'<span class="n">单练「'+esc(w)+'」</span><div class="tip">'+esc(note)+"</div>");orbS("hear","听","慢速示范这个词");
   await speak(w,.5);if(dead(id))return false;if(G.replay){G.replay=0;continue}
   orbS("talk","读这个词","");var ar=await JUDGE.assess(w,{max:5000,words:[w],level:meter});if(dead(id))return false;if(G.replay){G.replay=0;continue}
-  if(ar.err==="gesture"){await tap("点我读","点一下，再读这个词");if(dead(id))return false;continue}if(ar.err)return true;if(ar.empty)continue;JUDGE.track(ar);
+  if(ar.err==="gesture"){await tap("点我读","点一下，再读这个词");if(dead(id))return false;continue}if(ar.err)return true;if(ar.empty)continue;G.heard=1;JUDGE.track(ar);
   var pw=ar.words[0],ok=!!pw&&pw.err!=="Omission"&&pw.acc>=L.pass&&pw.ph.every(function(p){return p.acc>=L.floor});
   if(!ok)note=JUDGE.explain(ar).text||note;
   draw(l,o.steps,o.on,{seg:o.seg,bad:bad},'<span class="'+(ok?"g":"n")+'">「'+esc(w)+"」"+Math.round(pw?pw.acc:0)+" 分"+(ok?"，好，回到整句":"")+"</span>"+(ok?"":'<div class="tip">'+esc(note)+"</div>"));
