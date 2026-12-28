@@ -74,8 +74,8 @@ async function assess(ref,o){/* 先在本机录下这一句（说完停顿约 1 
   proc.onaudioprocess=function(e){if(done)return;var d=e.inputBuffer.getChannelData(0),q=0,k;frames++;elapsed+=hop;
    for(k=0;k<d.length;k++)q+=d[k]*d[k];var rms=Math.sqrt(q/d.length);chunks.push(new Float32Array(d));
    if(elapsed<.35){fl.push(rms);return}if(floor==null){fl.sort(function(x,y){return x-y});floor=fl[fl.length>>1]||0}
-   var th=Math.max(floor*3,.004),lv=floor?Math.min(1,rms/(th*4)):0;if(o.level)o.level(lv*.08);
-   if(rms>th){heard+=hop;quiet=0;if(heard>.15)talking=true;if(rms>peakAll)peakAll=rms}else if(talking){quiet+=hop;if(quiet>1)fin({ok:1})}
+   var th=Math.max(floor*2.2,.0025),lv=floor?Math.min(1,rms/(th*4)):0;if(o.level)o.level(lv*.08);
+   if(rms>th){heard+=hop;quiet=0;if(heard>.1)talking=true;if(rms>peakAll)peakAll=rms}else if(talking){quiet+=hop;if(quiet>1)fin({ok:1})}
    if(!talking&&elapsed>8)fin({silent:1});if(elapsed>(o.max||15000)/1000)fin(talking?{ok:1}:{silent:1})};
   src.connect(proc);proc.connect(mute);mute.connect(a.destination);
   setTimeout(function(){if(!frames)fin({nosound:1})},2500)});

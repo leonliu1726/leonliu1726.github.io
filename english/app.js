@@ -104,7 +104,7 @@ async function drill(l,id,o){var ws=parse(l.en).filter(function(x){return o.seg=
     if(ar.err==="gesture"){await tap("点我读","点一下，再开口读");if(dead(id))return"";continue}
     if(ar.err==="nosound"){acts([]);msg("麦克风没有声音进来","看看 Yeti 有没有插好、有没有静音，再点「再试」。");await tap("再试","");if(dead(id))return"";continue}
     if(ar.err){AZOFF=ar.err;acts([]);msg(AZMSG[ar.err]||"裁判出错了","这一局先用只认词的老办法，下次打开道场会再接裁判。");await tap("继续","");if(dead(id))return"";continue}
-    if(ar.empty){mute++;if(mute>=2){mute=0;acts([]);msg("听不到你的声音","看看麦克风有没有插好、有没有静音。");await tap("继续","");if(dead(id))return""}else{draw(l,o.steps,o.on,{seg:o.seg,bad:bad},'<span class="n">没听到，再来一次</span>');orbS("","","");await wait(700);if(dead(id))return""}continue}
+    if(ar.empty){mute++;if(mute>=2){mute=0;acts([]);msg("麦克风收到的声音太小","看 Yeti 正面按钮：红灯在闪就是静了音，按一下；背后的旋钮往大拧到一半；嘴离正面一拳远。");await tap("继续","");if(dead(id))return""}else{draw(l,o.steps,o.on,{seg:o.seg,bad:bad},'<span class="n">没听到，再来一次</span>');orbS("","","");await wait(700);if(dead(id))return""}continue}
     mute=0;JUDGE.track(ar);var vd=JUDGE.verdict(ar,keys),ex=JUDGE.explain(ar),pt={model:ar.model,mine:ar.mine};
     if(vd.pass){acts([]);draw(l,o.steps,o.on,{seg:o.seg,hit:vd.hit,pitch:pt},'<span class="g">'+esc(JUDGE.scores(ar))+"</span>");await wait(1200);if(dead(id))return"";return{first:fails===0,hit:vd.hit}}
     fails++;G.combo=0;bad=vd.hit.map(function(h){return!h});fx.bad();acts([]);
