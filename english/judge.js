@@ -63,36 +63,39 @@ function hush(){if(cur){try{cur.s.onended=null;cur.s.stop()}catch(e){}var r=cur.
 /* ---------- 打分 ---------- */
 var LIVE=null;
 function wnorm(w){return String(w).toLowerCase().replace(/[’‘]/g,"'").replace(/[^a-z0-9']/g,"")}
-async function assess(ref,o){/* o:{max, words:[参考词], onStart} → {err} | {empty} | 结果 */
+async function assess(ref,o){/* 先在本机录下这一句（说完停顿约 1 秒自动停），整段放大后一次交给 Azure 打分 */
  var X;try{X=await sdk()}catch(e){return{err:"sdk"}}
  var ms;try{ms=await micStream()}catch(e){return{err:"denied"}}
  if(!await running())return{err:"gesture"};
- var a=ctx(),src=a.createMediaStreamSource(ms),proc=a.createScriptProcessor(4096,1,1),mute=a.createGain(),chunks=[],frames=0;mute.gain.value=0;
- var push=X.AudioInputStream.createPushStream(X.AudioStreamFormat.getWaveFormatPCM(16000,16,1)),ratio=a.sampleRate/16000,closed=false;
- var gain=6;/* 麦克风太小声时自动放大，最多 30 倍 */
- proc.onaudioprocess=function(e){var d=e.inputBuffer.getChannelData(0),pk=0,k;frames++;for(k=0;k<d.length;k++){var ab=d[k]<0?-d[k]:d[k];if(ab>pk)pk=ab}
-  if(pk>.003){var want=Math.max(1,Math.min(30,.6/pk));gain=want<gain?want:gain*.85+want*.15}
-  var g=new Float32Array(d.length);for(k=0;k<d.length;k++){var v0=d[k]*gain;g[k]=v0>1?1:v0<-1?-1:v0}d=g;chunks.push(g);
-  if(o.level){var q=0;for(k=0;k<d.length;k+=4)q+=d[k]*d[k];o.level(Math.sqrt(q/(d.length/4)))}
-  if(closed)return;var n=Math.floor(d.length/ratio),out=new Int16Array(n);for(var m=0;m<n;m++){var s0=Math.floor(m*ratio),s1=Math.min(d.length,Math.floor((m+1)*ratio)),acc=0;for(var z=s0;z<s1;z++)acc+=d[z];var v=acc/Math.max(1,s1-s0);v=v<-1?-1:v>1?1:v;out[m]=v<0?v*32768:v*32767}
-  try{push.write(out.buffer)}catch(err){}};
- src.connect(proc);proc.connect(mute);mute.connect(a.destination);
- var c=cfg(X);c.setProperty(X.PropertyId.SpeechServiceConnection_EndSilenceTimeoutMs,"900");c.setProperty(X.PropertyId.SpeechServiceConnection_InitialSilenceTimeoutMs,"6000");
- var rec=new X.SpeechRecognizer(c,X.AudioConfig.fromStreamInput(push));
+ var a=ctx(),src=a.createMediaStreamSource(ms),proc=a.createScriptProcessor(2048,1,1),mute=a.createGain(),chunks=[],frames=0;mute.gain.value=0;
+ var sr=a.sampleRate,hop=2048/sr,floor=null,fl=[],talking=false,heard=0,quiet=0,elapsed=0,peakAll=0;
+ var rec=await new Promise(function(res){var done=false;function fin(v){if(done)return;done=true;LIVE=null;res(v)}
+  LIVE={stop:function(){fin(talking?{ok:1}:{stopped:1})}};
+  proc.onaudioprocess=function(e){if(done)return;var d=e.inputBuffer.getChannelData(0),q=0,k;frames++;elapsed+=hop;
+   for(k=0;k<d.length;k++)q+=d[k]*d[k];var rms=Math.sqrt(q/d.length);chunks.push(new Float32Array(d));
+   if(elapsed<.35){fl.push(rms);return}if(floor==null){fl.sort(function(x,y){return x-y});floor=fl[fl.length>>1]||0}
+   var th=Math.max(floor*3,.004),lv=floor?Math.min(1,rms/(th*4)):0;if(o.level)o.level(lv*.08);
+   if(rms>th){heard+=hop;quiet=0;if(heard>.15)talking=true;if(rms>peakAll)peakAll=rms}else if(talking){quiet+=hop;if(quiet>1)fin({ok:1})}
+   if(!talking&&elapsed>8)fin({silent:1});if(elapsed>(o.max||15000)/1000)fin(talking?{ok:1}:{silent:1})};
+  src.connect(proc);proc.connect(mute);mute.connect(a.destination);
+  setTimeout(function(){if(!frames)fin({nosound:1})},2500)});
+ try{proc.disconnect();src.disconnect();mute.disconnect()}catch(e){}
+ if(rec.nosound)return{err:"nosound"};if(rec.stopped)return{stopped:1};if(rec.silent)return{empty:1};
+ /* 拼起来，整段放大到峰值 0.7 左右，降到 16k 送去打分 */
+ var n=0;chunks.forEach(function(c){n+=c.length});var all=new Float32Array(n),p=0;chunks.forEach(function(c){all.set(c,p);p+=c.length});
+ var pk=0,k;for(k=0;k<n;k++){var ab=all[k]<0?-all[k]:all[k];if(ab>pk)pk=ab}var g=pk>0?Math.min(30,.7/pk):1;
+ var ratio=sr/16000,m=Math.floor(n/ratio),pcm=new Int16Array(m);for(k=0;k<m;k++){var s0=Math.floor(k*ratio),s1=Math.min(n,Math.floor((k+1)*ratio)),acc=0;for(var z=s0;z<s1;z++)acc+=all[z];var v=acc/Math.max(1,s1-s0)*g;v=v>1?1:v<-1?-1:v;pcm[k]=v<0?v*32768:v*32767}
+ var push=X.AudioInputStream.createPushStream(X.AudioStreamFormat.getWaveFormatPCM(16000,16,1));push.write(pcm.buffer);push.write(new Int16Array(16000).buffer);push.close();
+ var c=cfg(X),sr2=new X.SpeechRecognizer(c,X.AudioConfig.fromStreamInput(push));
  var pa=new X.PronunciationAssessmentConfig(ref,X.PronunciationAssessmentGradingSystem.HundredMark,X.PronunciationAssessmentGranularity.Phoneme,true);
- pa.phonemeAlphabet="IPA";pa.nbestPhonemeCount=5;pa.enableProsodyAssessment=true;pa.applyTo(rec);
- var done=false;
- var raw=await new Promise(function(res){var to=setTimeout(function(){closed=true;try{push.close()}catch(e){}setTimeout(function(){fin({timeout:1})},2500)},o.max||15000);
-  function fin(v){if(done)return;done=true;clearTimeout(to);clearTimeout(nf);LIVE=null;res(v)}
-  var nf=setTimeout(function(){if(!frames)fin({err:"nosound"})},2500);
-  LIVE={stop:function(){fin({stopped:1})}};
-  rec.canceled=function(s,e){fin({err:errKind(e.errorDetails||e.errorCode)})};
-  rec.recognizeOnceAsync(function(r){if(r.reason===X.ResultReason.RecognizedSpeech)fin({json:r.properties.getProperty(X.PropertyId.SpeechServiceResponse_JsonResult)});else if(r.reason===X.ResultReason.Canceled){var d=X.CancellationDetails.fromResult(r);fin({err:errKind(d.errorDetails)})}else fin({empty:1})},function(e){fin({err:errKind(e)})});
- });
- closed=true;try{push.close()}catch(e){}try{rec.close()}catch(e){}try{proc.disconnect();src.disconnect();mute.disconnect()}catch(e){}
+ pa.phonemeAlphabet="IPA";pa.nbestPhonemeCount=5;pa.enableProsodyAssessment=true;pa.applyTo(sr2);
+ if(o.level)o.level(0);
+ var raw=await new Promise(function(res){var done=false,to=setTimeout(function(){fin({err:"network"})},15000);function fin(v){if(done)return;done=true;clearTimeout(to);res(v)}
+  sr2.canceled=function(s,e){if(e.reason===X.CancellationReason.Error)fin({err:errKind(e.errorDetails||e.errorCode)})};
+  sr2.recognizeOnceAsync(function(r){if(r.reason===X.ResultReason.RecognizedSpeech)fin({json:r.properties.getProperty(X.PropertyId.SpeechServiceResponse_JsonResult)});else if(r.reason===X.ResultReason.Canceled){var d=X.CancellationDetails.fromResult(r);fin(d.reason===X.CancellationReason.Error?{err:errKind(d.errorDetails)}:{empty:1})}else fin({empty:1})},function(e){fin({err:errKind(e)})})});
+ try{sr2.close()}catch(e){}
  if(raw.err)return{err:raw.err};if(!raw.json)return{empty:1};
- var n=0;chunks.forEach(function(q){n+=q.length});var all=new Float32Array(n),p=0;chunks.forEach(function(q){all.set(q,p);p+=q.length});
- var r=parse(JSON.parse(raw.json),o.words||ref.split(/\s+/));r.mine=pitchTrack(all,a.sampleRate);r.model=lastModel;return r}
+ var r=parse(JSON.parse(raw.json),o.words||ref.split(/\s+/));r.mine=pitchTrack(all,sr);r.model=lastModel;r.peak=peakAll;return r}
 function stop(){if(LIVE)LIVE.stop()}
 
 function parse(j,words){var nb=(j.NBest||[])[0]||{},pa=nb.PronunciationAssessment||{},W=(nb.Words||[]).filter(function(w){return(w.PronunciationAssessment||{}).ErrorType!=="Insertion"});
