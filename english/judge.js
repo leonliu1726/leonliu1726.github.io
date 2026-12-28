@@ -21,7 +21,7 @@ function errKind(t){t=String(t||"");if(/401|403|1006|auth|subscription|key/i.tes
 
 /* ---------- 麦克风：一局开一次 ---------- */
 var MS=null,AC=null;
-async function micStream(){if(MS&&MS.getAudioTracks().some(function(t){return t.readyState==="live"}))return MS;var base={echoCancellation:true,noiseSuppression:true,channelCount:1};
+async function micStream(){if(MS&&MS.getAudioTracks().some(function(t){return t.readyState==="live"}))return MS;var base={echoCancellation:true,noiseSuppression:false,autoGainControl:true,channelCount:1};
  if(C.mic){try{MS=await navigator.mediaDevices.getUserMedia({audio:Object.assign({deviceId:{exact:C.mic}},base)});return MS}catch(e){}}
  MS=await navigator.mediaDevices.getUserMedia({audio:base});return MS}
 async function mics(){try{return(await navigator.mediaDevices.enumerateDevices()).filter(function(d){return d.kind==="audioinput"&&d.deviceId!=="default"&&d.deviceId!=="communications"}).map(function(d){return[d.deviceId,d.label||"麦克风"]})}catch(e){return[]}}
@@ -69,8 +69,11 @@ async function assess(ref,o){/* o:{max, words:[参考词], onStart} → {err} | 
  if(!await running())return{err:"gesture"};
  var a=ctx(),src=a.createMediaStreamSource(ms),proc=a.createScriptProcessor(4096,1,1),mute=a.createGain(),chunks=[],frames=0;mute.gain.value=0;
  var push=X.AudioInputStream.createPushStream(X.AudioStreamFormat.getWaveFormatPCM(16000,16,1)),ratio=a.sampleRate/16000,closed=false;
- proc.onaudioprocess=function(e){var d=e.inputBuffer.getChannelData(0);frames++;chunks.push(new Float32Array(d));
-  if(o.level){var q=0;for(var k=0;k<d.length;k+=4)q+=d[k]*d[k];o.level(Math.sqrt(q/(d.length/4)))}
+ var gain=6;/* 麦克风太小声时自动放大，最多 30 倍 */
+ proc.onaudioprocess=function(e){var d=e.inputBuffer.getChannelData(0),pk=0,k;frames++;for(k=0;k<d.length;k++){var ab=d[k]<0?-d[k]:d[k];if(ab>pk)pk=ab}
+  if(pk>.003){var want=Math.max(1,Math.min(30,.6/pk));gain=want<gain?want:gain*.85+want*.15}
+  var g=new Float32Array(d.length);for(k=0;k<d.length;k++){var v0=d[k]*gain;g[k]=v0>1?1:v0<-1?-1:v0}d=g;chunks.push(g);
+  if(o.level){var q=0;for(k=0;k<d.length;k+=4)q+=d[k]*d[k];o.level(Math.sqrt(q/(d.length/4)))}
   if(closed)return;var n=Math.floor(d.length/ratio),out=new Int16Array(n);for(var m=0;m<n;m++){var s0=Math.floor(m*ratio),s1=Math.min(d.length,Math.floor((m+1)*ratio)),acc=0;for(var z=s0;z<s1;z++)acc+=d[z];var v=acc/Math.max(1,s1-s0);v=v<-1?-1:v>1?1:v;out[m]=v<0?v*32768:v*32767}
   try{push.write(out.buffer)}catch(err){}};
  src.connect(proc);proc.connect(mute);mute.connect(a.destination);
