@@ -164,6 +164,8 @@ function stressOf(F,w){if(!F||!w||!w.syl||w.syl.length<2)return null;var sc=w.sy
 function pat(w,i){var ok=w.syl.every(function(y){return y.g});return w.syl.map(function(y,k){var t=ok?y.g:y.s;return k===i?(ok?t.toUpperCase():"ˈ"+t):t}).join("-")}
 var FW={a:1,an:1,the:1,to:1,of:1,"for":1,and:1,or:1,but:1,"in":1,on:1,at:1,by:1,is:1,are:1,was:1,be:1,am:1,i:1,you:1,we:1,he:1,she:1,it:1,they:1,me:1,us:1,my:1,our:1,your:1,its:1,that:1,this:1,with:1,"do":1,so:1,as:1,if:1,can:1,will:1,just:1};
 function wPeak(F,w){if(!F||w.off==null)return null;var r=frames(F,w.off,w.dur);return pct(F.st.slice(r[0],r[1]),.9)}
+/* 示范的句尾听不清时，按句子本身判断：陈述句、特殊疑问句降，一般疑问句升 */
+function endWant(ref){var t=String(ref||"").trim();if(/[.!]["')]*$/.test(t))return-3;if(/\?["')]*$/.test(t))return/^(do|does|did|is|are|was|were|can|could|will|would|have|has|had|should|may|mind|shall)\b/i.test(t)?3:-3;return null}
 function wSlope(F,w){if(!F||w.off==null)return null;var r=frames(F,w.off,w.dur),s=F.st.slice(r[0],r[1]).filter(function(z){return z!=null});if(s.length<6)return null;var n=Math.max(2,Math.floor(s.length*.3)),a=0,b=0,k;for(k=0;k<n;k++){a+=s[k];b+=s[s.length-1-k]}return(b-a)/n}
 /* 把打分结果变成具体的纠正：每个词一张卡，加最多 4 条要改的 */
 function coach(r){var L=lvl(),M=r.M,items=[],det=r.words.map(function(w,i){var d={i:i,w:cw(w.w),cls:"ok",ph:w.ph,syl:w.syl,stress:null,notes:[]};
@@ -185,8 +187,8 @@ function coach(r){var L=lvl(),M=r.M,items=[],det=r.words.map(function(w,i){var d
    if(lead!=null&&mlead>=2&&lead<0){var ms=det[fi].stress,syl=r.words[fi].syl&&r.words[fi].syl.length>1&&ms?(r.words[fi].syl[ms.want].g||r.words[fi].syl[ms.want].s).toUpperCase():null;
     items.push({i:fi,k:"focus",t:"这句的重点词是「"+det[fi].w+"」："+(syl?"在 "+syl+" 上":"这个词")+"把音调抬高、拉长，比别的词都突出。你读得和别的词一样平。"});if(det[fi].cls==="ok")det[fi].cls="warn"}}
   var li=-1;r.words.forEach(function(w,i){if(w.err!=="Omission"&&w.off!=null)li=i});
-  if(li>=0&&M.words[li]){var ms2=wSlope(M.F,M.words[li]),ys=wSlope(r.F,r.words[li]),lw=det[li].w;
-   if(ms2!=null&&ys!=null){if(ms2<=-2&&ys>-.8){items.push({i:li,k:"end",t:"句尾「"+lw+"」要往下降，像把话说完；你读成了"+(ys>1.5?"往上扬":"平的")+"。"});if(det[li].cls==="ok")det[li].cls="warn"}
+  if(li>=0&&M.words[li]){var ms2=wSlope(M.F,M.words[li]),ys=wSlope(r.F,r.words[li]),lw=det[li].w;if(ms2==null)ms2=endWant(r.ref);
+   if(ms2!=null&&ys!=null){if(ms2<=-2&&ys>-.5){items.push({i:li,k:"end",t:"句尾「"+lw+"」要往下降，像把话说完；你读成了"+(ys>1.5?"往上扬":"平的")+"。"});if(det[li].cls==="ok")det[li].cls="warn"}
     else if(ms2>=2&&ys<.8){items.push({i:li,k:"end",t:"句尾「"+lw+"」要往上扬；你读成了"+(ys<-1.5?"往下降":"平的")+"。"});if(det[li].cls==="ok")det[li].cls="warn"}}}}
  var br=r.words.map(function(w,i){return w.brk?i:-1}).filter(function(i){return i>=0})[0];
  if(br!=null)items.push({i:br,k:"break",t:r.words[br].brk==="UnexpectedBreak"?"「"+det[br].w+"」前面别停，和前一个词连起来读。":"「"+det[br].w+"」后面停一下再往下读。"});
