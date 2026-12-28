@@ -21,7 +21,7 @@ function errKind(t){t=String(t||"");if(/401|403|1006|auth|subscription|key/i.tes
 
 /* ---------- 麦克风：一局开一次 ---------- */
 var MS=null,AC=null;
-async function micStream(){if(MS&&MS.getAudioTracks().some(function(t){return t.readyState==="live"}))return MS;var base={echoCancellation:true,noiseSuppression:false,autoGainControl:true,channelCount:1};
+async function micStream(){if(MS&&MS.getAudioTracks().some(function(t){return t.readyState==="live"}))return MS;var base={echoCancellation:!C.noaec,noiseSuppression:false,autoGainControl:true,channelCount:1};
  if(C.mic){try{MS=await navigator.mediaDevices.getUserMedia({audio:Object.assign({deviceId:{exact:C.mic}},base)});return MS}catch(e){}}
  MS=await navigator.mediaDevices.getUserMedia({audio:base});return MS}
 async function mics(){try{return(await navigator.mediaDevices.enumerateDevices()).filter(function(d){return d.kind==="audioinput"&&d.deviceId!=="default"&&d.deviceId!=="communications"}).map(function(d){return[d.deviceId,d.label||"麦克风"]})}catch(e){return[]}}
