@@ -106,11 +106,10 @@ async function drill(l,id,o){var ws=parse(l.en).filter(function(x){return o.seg=
     if(ar.err){AZOFF=ar.err;acts([]);msg(AZMSG[ar.err]||"裁判出错了","这一局先用只认词的老办法，下次打开道场会再接裁判。");await tap("继续","");if(dead(id))return"";continue}
     if(ar.empty){mute++;if(mute>=3&&!G.heard){mute=0;acts([]);msg("麦克风收到的声音太小","看 Yeti 正面按钮：红灯在闪就是静了音，按一下；背后的旋钮往大拧到一半；嘴离正面一拳远。");await tap("继续","");if(dead(id))return""}else{draw(l,o.steps,o.on,{seg:o.seg,bad:bad},'<span class="n">没听到，再来一次</span>');orbS("","","");await wait(700);if(dead(id))return""}continue}
     mute=0;G.heard=1;JUDGE.track(ar);var vd=JUDGE.verdict(ar,keys),ex=JUDGE.explain(ar),pt={model:ar.model,mine:ar.mine};
-    if(vd.pass){acts([]);draw(l,o.steps,o.on,{seg:o.seg,hit:vd.hit,pitch:pt},'<span class="g">'+esc(JUDGE.scores(ar))+"</span>");await wait(1200);if(dead(id))return"";return{first:fails===0,hit:vd.hit}}
-    fails++;G.combo=0;bad=vd.hit.map(function(h){return!h});fx.bad();acts([]);
-    draw(l,o.steps,o.on,{seg:o.seg,bad:bad,hit:vd.hit,pitch:pt},'<span class="n">'+esc(JUDGE.scores(ar))+'</span><div class="tip">'+esc(ex.text)+"</div>");orbS("bad","再来","");
-    await wait(3000);if(dead(id))return"";
-    if(ex.worst&&!ex.worst.omit&&ws.length>1&&fails<=3){if(await fixWord(l,id,o,ex,bad)===false)return""}
+    if(vd.pass){acts([]);var pc=JUDGE.coach(ar),pi=pc.items.filter(function(x){return x.k==="stress"||x.k==="focus"||x.k==="end"})[0];draw(l,o.steps,o.on,{seg:o.seg,hit:vd.hit,pitch:pt},'<span class="g">'+esc(JUDGE.scores(ar))+"</span>"+(pi?'<div class="tip">过了。还能更好：'+esc(pi.t)+"</div>":""));await wait(pi?3200:1200);if(dead(id))return"";return{first:fails===0,hit:vd.hit}}
+    fails++;G.combo=0;bad=vd.hit.map(function(h){return!h});fx.bad();
+    var cc=JUDGE.coach(ar),rv=await review(l,id,o,ar,cc,ws);if(dead(id))return"";
+    if(rv==="fix"){if(await fixWords(l,id,o,ar,cc,ws)===false)return""}
     if(fails>=3)slow=true;
     if(fails>=4){var pk=tap("再读","慢速再听一遍，接着读");acts([["先跳过这句",function(){if(tapCb)tapCb("skip")}]]);var xx=await pk;if(dead(id))return"";if(xx==="skip")return"skip"}
     continue}
@@ -130,6 +129,53 @@ async function drill(l,id,o){var ws=parse(l.en).filter(function(x){return o.seg=
     if(fails>=3)slow=true;
     if(fails>=4){var pick=tap("再读","慢速再听一遍，接着读");acts([["先跳过这句",function(){if(tapCb)tapCb("skip")}]]);var x=await pick;if(dead(id))return"";if(x==="skip")return"skip"}
   }}
+
+/* ---------- 纠正：读错后停下来，点词看错在哪、怎么改，和示范对比着听 ---------- */
+function card(d,ar){var w=ar.words[d.i],L=JUDGE.lvl(),h='<div class="card"><div class="cw en">'+esc(d.w)+"</div>";
+  if(d.omit)return h+'<div class="tip">这个词漏读了。先听示范，再整句连起来读。</div><div class="bt"><button data-p="model">▶ 示范</button><button data-p="slow">🐢 慢速示范</button></div></div>';
+  h+='<div class="ipa">/'+w.ph.map(function(p){var c=p.acc<L.floor?"bad":p.acc<L.pass?"warn":"ok";return'<span class="pp '+c+'">'+esc(p.p)+(c!=="ok"?"<small>"+Math.round(p.acc)+(p.heard?" 像 "+esc(p.heard):"")+"</small>":"")+"</span>"}).join("")+"/</div>";
+  if(d.stress)h+='<div class="st">重音：<b class="en">'+esc(d.stress.pat)+"</b>"+(d.stress.ok?' <span class="g">✓ 你读对了</span>':d.stress.gotPat?' 　你读成：<span class="n en">'+esc(d.stress.gotPat)+"</span>":' 　<span class="n">你几个音节一样重</span>')+"</div>";
+  var bads=w.ph.filter(function(p){return p.acc<L.pass}).sort(function(a,b){return a.acc-b.acc}).slice(0,2),seen={};
+  bads.forEach(function(p){if(seen[p.p])return;seen[p.p]=1;h+='<div class="tip"><b>/'+esc(p.p)+"/</b>"+(p.heard?"（你读成了 /"+esc(p.heard)+"/）":"")+"："+esc(JUDGE.tip(p.p))+"</div>"});
+  if(d.stress&&!d.stress.ok)h+='<div class="tip">'+esc(d.stress.text)+"</div>";
+  d.notes.forEach(function(t){h+='<div class="tip">'+esc(t)+"</div>"});
+  if(d.cls==="ok"&&!d.notes.length)h+='<div class="tip">这个词读得好。</div>';
+  return h+'<div class="bt"><button data-p="cmp">▶ 对比：你 → 示范</button><button data-p="me">▶ 你读的</button><button data-p="model">▶ 示范</button><button data-p="slow">🐢 慢速示范</button></div></div>'}
+function review(l,id,o,ar,cc,ws){return new Promise(function(res){var sel=cc.first==null?0:cc.first,done=false;
+  function fin(x){if(done)return;done=true;JUDGE.quiet();res(x)}
+  function cmp(i){JUDGE.quiet();JUDGE.compare(ar,i)}
+  function render(){v.className="top";var h='<div id="step">'+o.steps.map(function(s,j){return'<span class="'+(j<o.on?"ok":j===o.on?"on":"")+'">'+(j<o.on?"✓ ":"")+s+"</span>"}).join("")+"</div>";
+   h+='<div class="line en rv">'+cc.det.map(function(d,i){return'<button class="w '+d.cls+(i===sel?" sel":"")+(ws[i]&&ws[i].key?" k":"")+'" data-i="'+i+'">'+esc(ws[i]?ws[i].w:d.w)+"</button>"}).join(" ")+"</div>";
+   h+='<div class="fb"><span class="n">'+esc(JUDGE.scores(ar))+"</span></div>";
+   if(cc.items.length)h+='<ol class="fix">'+cc.items.map(function(it,k){return'<li class="'+(it.k==="ph"||it.k==="omit"?"bad":"warn")+'" data-i="'+it.i+'"><b>'+(k+1)+"</b> "+esc(it.t)+"</li>"}).join("")+"</ol>";
+   h+=card(cc.det[sel],ar)+(ar.model&&ar.mine?'<canvas id="pc" class="pc" aria-label="语调曲线"></canvas><div class="leg"><i class="m"></i>示范　<i class="y"></i>你</div>':"");
+   v.innerHTML=h;if(ar.model&&ar.mine)JUDGE.plot($("pc"),ar.model,ar.mine);
+   [].forEach.call(v.querySelectorAll("[data-i]"),function(b){b.onclick=function(){sel=+b.getAttribute("data-i");render();cmp(sel)}});
+   [].forEach.call(v.querySelectorAll("[data-p]"),function(b){b.onclick=function(){var p=b.getAttribute("data-p"),w=cc.det[sel].w;JUDGE.quiet();hush();if(p==="cmp")cmp(sel);else if(p==="slow")speak(w,.5);else JUDGE.play(ar,p,sel)}})}
+  render();
+  acts([["▶ 整句对比",function(){cmp(null)}],["整句再来",function(){if(tapCb)tapCb("again")}]]);
+  var p=tap(cc.drill.length?"练错词":"再读",cc.drill.length?"点词看怎么改；点「练错词」，一个个练到过关":"点词看怎么改，再整句读一次");
+  p.then(function(x){fin(x==="again"||!cc.drill.length?"again":"fix")});
+  if(sel!=null)setTimeout(function(){if(!done&&!dead(id))cmp(sel)},500)})}
+/* 错词一个个单练：慢速示范 → 读 → 打分（音和重音都要对），过关才下一个 */
+async function fixWords(l,id,o,ar,cc,ws){var list=cc.drill.slice();
+  for(var q=0;q<list.length;q++){var i=list[q],d=cc.det[i],w=d.w.replace(/[^A-Za-z']/g,"");if(!w)continue;var want=d.stress?d.stress.want:null,note=d.omit?"先听清楚，再读。":(cc.items.filter(function(x){return x.i===i})[0]||{}).t||"";
+   G.skipw=0;for(var t=0;t<5;t++){await gate(id,l);if(dead(id))return false;if(G.skipw)break;acts([["跳过这个词",function(){G.skipw=1;hush();JUDGE.stop();if(tapCb)tapCb("skip")}]]);
+    var head='<div id="step"><span class="on">单练 '+(q+1)+" / "+list.length+'</span></div><div class="line en">'+esc(w)+"</div>"+(want!=null&&d.stress?'<div class="st">重音：<b class="en">'+esc(d.stress.pat)+"</b></div>":"");
+    v.className="";v.innerHTML=head+'<div class="fb"><div class="tip">'+esc(note)+"</div></div>";orbS("hear","听","慢速示范这个词");
+    await speak(w,.5);if(dead(id))return false;if(G.skipw)break;if(G.replay){G.replay=0;continue}
+    orbS("talk","读这个词","");var r2=await JUDGE.assess(w,{max:5000,words:[w],level:meter,noModel:true});if(dead(id))return false;
+    if(r2.err==="gesture"){var x0=await tap("点我读","点一下，再读这个词");if(dead(id))return false;if(x0==="skip")break;continue}
+    if(G.skipw)break;if(r2.err)return true;if(r2.empty||r2.stopped)continue;G.heard=1;JUDGE.track(r2);
+    var c=JUDGE.coachWord(r2,want);
+    v.innerHTML=head+'<div class="fb"><span class="'+(c.ok?"g":"n")+'">'+Math.round(c.acc||0)+" 分"+(c.ok?"，过关":"")+"</span>"+(c.ok?"":'<div class="tip">'+esc(c.text)+"</div>")+"</div>";
+    if(c.ok){fx.good(1);acts([]);orbS("win","✓","");await wait(900);if(dead(id))return false;break}
+    note=c.text;fx.bad();
+    /* 听自己刚才读的，再听示范 */
+    orbS("hear","对比","你刚才读的 → 示范");await JUDGE.play(r2,"me",0);await wait(300);if(dead(id))return false;
+    var x1=await Promise.race([wait(1200),new Promise(function(z){tapCb=function(v2){tapCb=null;z(v2)}})]);tapCb=null;if(dead(id))return false;if(x1==="skip"||G.skipw)break}
+  }
+  acts([]);return true}
 /* 单练错得最重的那个词：慢速示范 → 读 → 打分，最多三次，然后回到整句 */
 async function fixWord(l,id,o,ex,bad){var w=ex.worst.w.replace(/^[^A-Za-z]+|[^A-Za-z'’]+$/g,"");if(!w)return true;var L=JUDGE.lvl(),note=ex.text;
   for(var t=0;t<3;t++){await gate(id,l);if(dead(id))return false;

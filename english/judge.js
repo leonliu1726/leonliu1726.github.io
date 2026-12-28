@@ -58,13 +58,14 @@ async function say(t,rate){/* 成功返回 true；失败返回 false，由道场
  try{var it=await tts(t,rate)}catch(e){return false}
  if(!it.pitch)it.pitch=pitchTrack(it.buf.getChannelData(0),it.buf.sampleRate)||[];lastModel=it.pitch;
  var a=ctx();return new Promise(function(res){var s=a.createBufferSource();s.buffer=it.buf;s.connect(a.destination);cur={s:s,res:res};s.onended=function(){cur=null;res(true)};s.start()})}
-function hush(){if(cur){try{cur.s.onended=null;cur.s.stop()}catch(e){}var r=cur.res;cur=null;r(true)}}
+function hush(){quiet();if(cur){try{cur.s.onended=null;cur.s.stop()}catch(e){}var r=cur.res;cur=null;r(true)}}
 
 /* ---------- 打分 ---------- */
 var LIVE=null;
 function wnorm(w){return String(w).toLowerCase().replace(/[’‘]/g,"'").replace(/[^a-z0-9']/g,"")}
 async function assess(ref,o){/* 先在本机录下这一句（说完停顿约 1 秒自动停），整段放大后一次交给 Azure 打分 */
  var X;try{X=await sdk()}catch(e){return{err:"sdk"}}
+ var mp=o.noModel?null:model(ref,o.words||ref.split(/\s+/),o.mrate||.88).catch(function(){return null});
  var ms;try{ms=await micStream()}catch(e){return{err:"denied"}}
  if(!await running())return{err:"gesture"};
  var a=ctx(),src=a.createMediaStreamSource(ms),proc=a.createScriptProcessor(2048,1,1),mute=a.createGain(),chunks=[],frames=0;mute.gain.value=0;
@@ -85,17 +86,22 @@ async function assess(ref,o){/* 先在本机录下这一句（说完停顿约 1 
  var n=0;chunks.forEach(function(c){n+=c.length});var all=new Float32Array(n),p=0;chunks.forEach(function(c){all.set(c,p);p+=c.length});
  var pk=0,k;for(k=0;k<n;k++){var ab=all[k]<0?-all[k]:all[k];if(ab>pk)pk=ab}var g=pk>0?Math.min(30,.7/pk):1;
  var ratio=sr/16000,m=Math.floor(n/ratio),pcm=new Int16Array(m);for(k=0;k<m;k++){var s0=Math.floor(k*ratio),s1=Math.min(n,Math.floor((k+1)*ratio)),acc=0;for(var z=s0;z<s1;z++)acc+=all[z];var v=acc/Math.max(1,s1-s0)*g;v=v>1?1:v<-1?-1:v;pcm[k]=v<0?v*32768:v*32767}
- var push=X.AudioInputStream.createPushStream(X.AudioStreamFormat.getWaveFormatPCM(16000,16,1));push.write(pcm.buffer);push.write(new Int16Array(16000).buffer);push.close();
- var c=cfg(X),sr2=new X.SpeechRecognizer(c,X.AudioConfig.fromStreamInput(push));
+ if(o.level)o.level(0);
+ var f16=new Float32Array(m);for(k=0;k<m;k++)f16[k]=pcm[k]/32768;
+ var raw=await recog(X,pcm,ref);
+ if(raw.err)return{err:raw.err};if(!raw.json)return{empty:1};
+ var r=parse(JSON.parse(raw.json),o.words||ref.split(/\s+/));r.mine=pitchTrack(all,sr);r.model=lastModel;r.peak=peakAll;
+ r.audio=f16;r.F=feats(f16,16000);r.ref=ref;
+ if(mp)r.M=await Promise.race([mp,new Promise(function(z){setTimeout(function(){z(null)},6000)})]);
+ return r}
+/* 送一段 16k 录音给 Azure 打分，学生和示范共用 */
+function recog(X,pcm,ref){var push=X.AudioInputStream.createPushStream(X.AudioStreamFormat.getWaveFormatPCM(16000,16,1));push.write(pcm.buffer);push.write(new Int16Array(16000).buffer);push.close();
+ var sr2=new X.SpeechRecognizer(cfg(X),X.AudioConfig.fromStreamInput(push));
  var pa=new X.PronunciationAssessmentConfig(ref,X.PronunciationAssessmentGradingSystem.HundredMark,X.PronunciationAssessmentGranularity.Phoneme,true);
  pa.phonemeAlphabet="IPA";pa.nbestPhonemeCount=5;pa.enableProsodyAssessment=true;pa.applyTo(sr2);
- if(o.level)o.level(0);
- var raw=await new Promise(function(res){var done=false,to=setTimeout(function(){fin({err:"network"})},15000);function fin(v){if(done)return;done=true;clearTimeout(to);res(v)}
+ return new Promise(function(res){var done=false,to=setTimeout(function(){fin({err:"network"})},15000);function fin(v){if(done)return;done=true;clearTimeout(to);try{sr2.close()}catch(e){}res(v)}
   sr2.canceled=function(s,e){if(e.reason===X.CancellationReason.Error)fin({err:errKind(e.errorDetails||e.errorCode)})};
-  sr2.recognizeOnceAsync(function(r){if(r.reason===X.ResultReason.RecognizedSpeech)fin({json:r.properties.getProperty(X.PropertyId.SpeechServiceResponse_JsonResult)});else if(r.reason===X.ResultReason.Canceled){var d=X.CancellationDetails.fromResult(r);fin(d.reason===X.CancellationReason.Error?{err:errKind(d.errorDetails)}:{empty:1})}else fin({empty:1})},function(e){fin({err:errKind(e)})})});
- try{sr2.close()}catch(e){}
- if(raw.err)return{err:raw.err};if(!raw.json)return{empty:1};
- var r=parse(JSON.parse(raw.json),o.words||ref.split(/\s+/));r.mine=pitchTrack(all,sr);r.model=lastModel;r.peak=peakAll;return r}
+  sr2.recognizeOnceAsync(function(r){if(r.reason===X.ResultReason.RecognizedSpeech)fin({json:r.properties.getProperty(X.PropertyId.SpeechServiceResponse_JsonResult)});else if(r.reason===X.ResultReason.Canceled){var d=X.CancellationDetails.fromResult(r);fin(d.reason===X.CancellationReason.Error?{err:errKind(d.errorDetails)}:{empty:1})}else fin({empty:1})},function(e){fin({err:errKind(e)})})})}
 function stop(){if(LIVE)LIVE.stop()}
 
 function parse(j,words){var nb=(j.NBest||[])[0]||{},pa=nb.PronunciationAssessment||{},W=(nb.Words||[]).filter(function(w){return(w.PronunciationAssessment||{}).ErrorType!=="Insertion"});
@@ -104,6 +110,8 @@ function parse(j,words){var nb=(j.NBest||[])[0]||{},pa=nb.PronunciationAssessmen
  words.forEach(function(w,i){var t=wnorm(w),hit=-1;for(var q=k;q<Math.min(W.length,k+3);q++)if(wnorm(W[q].Word)===t){hit=q;break}if(hit<0&&k<W.length&&words.length-i<=W.length-k)hit=k;if(hit<0)return;k=hit+1;
   var x=W[hit],a=x.PronunciationAssessment||{},fb=(a.Feedback||{}).Prosody||{},br=(fb.Break||{}).ErrorTypes||[],it=(fb.Intonation||{}).ErrorTypes||[];
   out[i]={w:w,acc:a.AccuracyScore==null?0:a.AccuracyScore,err:a.ErrorType||"None",brk:br.filter(function(b){return b!=="None"})[0]||null,mono:it.indexOf("Monotone")>=0,
+   off:x.Offset==null?null:x.Offset/1e7,dur:x.Duration==null?null:x.Duration/1e7,
+   syl:(x.Syllables||[]).map(function(y){return{s:y.Syllable,g:y.Grapheme||"",acc:(y.PronunciationAssessment||{}).AccuracyScore,off:y.Offset/1e7,dur:y.Duration/1e7}}),
    ph:(x.Phonemes||[]).map(function(ph){var pp=ph.PronunciationAssessment||{},nb2=(pp.NBestPhonemes||[])[0];return{p:ph.Phoneme,acc:pp.AccuracyScore==null?0:pp.AccuracyScore,heard:nb2&&nb2.Phoneme!==ph.Phoneme&&nb2.Score>=50?nb2.Phoneme:null}})}});
  var phs=[];out.forEach(function(w){w.ph.forEach(function(p){phs.push(p)})});
  return{acc:Math.round(pa.AccuracyScore||0),pron:Math.round(pa.PronScore||0),flu:Math.round(pa.FluencyScore||0),comp:Math.round(pa.CompletenessScore||0),pros:pa.ProsodyScore==null?null:Math.round(pa.ProsodyScore),
@@ -131,6 +139,90 @@ function explain(r){var b=worst(r),L=lvl(),t="";
  return{text:t.trim(),worst:b}}
 function scores(r){return"发音 "+r.acc+(r.pros!=null?" · 语调 "+r.pros:"")+" · 流利 "+r.flu}
 
+
+/* ---------- 纠正层：逐词、逐音节，和示范比 ---------- */
+/* 每 10ms 一帧：响度 db，音高 st（半音，相对本人中位数，无声为 null） */
+function feats(x,sr){var H=Math.round(sr*.01),W=Math.round(sr*.03),lo=Math.floor(sr/400),hi=Math.ceil(sr/70),db=[],hz=[],p,i,l,cs=new Float32Array(hi+1);
+ for(p=0;p+W+hi<x.length;p+=H){var e=0;for(i=0;i<W;i++)e+=x[p+i]*x[p+i];var rms=Math.sqrt(e/W);db.push(20*Math.log(rms+1e-5)/Math.LN10);
+  if(rms<.012){hz.push(null);continue}var best=0;
+  for(l=lo;l<=hi;l++){var c=0,e2=0;for(i=0;i<W;i++){c+=x[p+i]*x[p+i+l];e2+=x[p+i+l]*x[p+i+l]}cs[l]=c/Math.sqrt(e*e2+1e-12);if(cs[l]>best)best=cs[l]}
+  var bl=0;if(best>.6)for(l=lo+1;l<hi;l++)if(cs[l]>=.9*best&&cs[l]>=cs[l-1]&&cs[l]>=cs[l+1]){bl=l;break}hz.push(bl?sr/bl:null)}
+ var v=hz.filter(Boolean).sort(function(a,b){return a-b}),med=v.length?v[v.length>>1]:120;
+ var st=hz.map(function(z){return z?12*Math.log(z/med)/Math.LN2:null});
+ st=st.map(function(z,k){if(z==null)return null;var w=[st[k-1],z,st[k+1]].filter(function(q){return q!=null}).sort(function(a,b){return a-b});var m=w[w.length>>1];return Math.abs(m)>10?null:m});
+ return{db:db,st:st}}
+function frames(F,off,dur){var a=Math.max(0,Math.round((off-.015)/.01)),b=Math.min(F.db.length,Math.round((off+dur-.015)/.01)+1);return[a,Math.max(a+1,b)]}
+function pct(arr,q){var v=arr.filter(function(z){return z!=null}).sort(function(a,b){return a-b});return v.length?v[Math.min(v.length-1,Math.floor(v.length*q))]:null}
+/* 一个音节有多「重」：响度 + 音高 + 长度 */
+function weight(F,y){var r=frames(F,y.off,y.dur),L=pct(F.db.slice(r[0],r[1]),.8),P=pct(F.st.slice(r[0],r[1]),.8);return(L==null?-60:L)+.8*(P==null?-3:P)+15*y.dur}
+function stressOf(F,w){if(!F||!w||!w.syl||w.syl.length<2)return null;var sc=w.syl.map(function(y){return weight(F,y)}),i=0,k;for(k=1;k<sc.length;k++)if(sc[k]>sc[i])i=k;
+ var sec=sc.filter(function(_,k){return k!==i}).reduce(function(a,b){return Math.max(a,b)},-1e9);return{i:i,margin:sc[i]-sec}}
+function pat(w,i){var ok=w.syl.every(function(y){return y.g});return w.syl.map(function(y,k){var t=ok?y.g:y.s;return k===i?(ok?t.toUpperCase():"ˈ"+t):t}).join("-")}
+var FW={a:1,an:1,the:1,to:1,of:1,"for":1,and:1,or:1,but:1,"in":1,on:1,at:1,by:1,is:1,are:1,was:1,be:1,am:1,i:1,you:1,we:1,he:1,she:1,it:1,they:1,me:1,us:1,my:1,our:1,your:1,its:1,that:1,this:1,with:1,"do":1,so:1,as:1,if:1,can:1,will:1,just:1};
+function wPeak(F,w){if(!F||w.off==null)return null;var r=frames(F,w.off,w.dur);return pct(F.st.slice(r[0],r[1]),.9)}
+function wSlope(F,w){if(!F||w.off==null)return null;var r=frames(F,w.off,w.dur),s=F.st.slice(r[0],r[1]).filter(function(z){return z!=null});if(s.length<6)return null;var n=Math.max(2,Math.floor(s.length*.3)),a=0,b=0,k;for(k=0;k<n;k++){a+=s[k];b+=s[s.length-1-k]}return(b-a)/n}
+/* 把打分结果变成具体的纠正：每个词一张卡，加最多 4 条要改的 */
+function coach(r){var L=lvl(),M=r.M,items=[],det=r.words.map(function(w,i){var d={i:i,w:cw(w.w),cls:"ok",ph:w.ph,syl:w.syl,stress:null,notes:[]};
+  if(w.err==="Omission"){d.cls="bad";d.omit=true;d.notes.push("这个词漏读了。");return d}
+  var bad=w.ph.filter(function(p){return p.acc<L.floor}),soft=w.ph.filter(function(p){return p.acc<L.pass});
+  if(bad.length)d.cls="bad";else if(soft.length||w.acc<L.pass)d.cls="warn";
+  var mw=M&&M.words[i];if(mw&&mw.syl&&w.syl&&mw.syl.length>=2&&mw.syl.length===w.syl.length){var want=stressOf(M.F,mw),got=stressOf(r.F,w);
+   if(want&&want.margin>=2){var s={want:want.i,pat:pat(w,want.i),got:got?got.i:null,flat:!got||got.margin<1.5};s.ok=!s.flat&&got.i===want.i;
+    if(!s.ok){s.gotPat=s.flat?null:pat(w,got.i);s.text=s.flat?"重音在「"+s.pat+"」，你几个音节读得一样重：把 "+(w.syl[want.i].g||w.syl[want.i].s).toUpperCase()+" 读得更响、更长、音调更高。":"重音在「"+s.pat+"」，你读成了「"+s.gotPat+"」。";if(d.cls==="ok")d.cls="warn"}
+    d.stress=s}}
+  return d});
+ det.forEach(function(d){var w=r.words[d.i];if(d.omit){items.push({i:d.i,k:"omit",t:"「"+d.w+"」漏读了，示范里它在 "+(det[d.i-1]?"「"+det[d.i-1].w+"」后面":"句首")+"。"});return}
+  var b=null;w.ph.forEach(function(p){if(p.acc<L.floor&&(!b||p.acc<b.acc))b=p});
+  if(b)items.push({i:d.i,k:"ph",t:"「"+d.w+"」里的 /"+b.p+"/ "+Math.round(b.acc)+" 分"+(b.heard?"，你读得像 /"+b.heard+"/":"")+"。"+tip(b.p)})});
+ det.forEach(function(d){if(d.stress&&!d.stress.ok)items.push({i:d.i,k:"stress",t:"「"+d.w+"」"+d.stress.text})});
+ /* 语调：重点词要突出，句尾升降要对 */
+ if(M&&M.F){var mp=M.words.map(function(w,i){return FW[wnorm(r.words[i].w)]||M.words[i].err==="Omission"?null:wPeak(M.F,w)}),fi=-1;mp.forEach(function(p,i){if(p!=null&&(fi<0||p>mp[fi]))fi=i});
+  if(fi>=0&&!det[fi].omit){var yp=r.words.map(function(w){return w.err==="Omission"?null:wPeak(r.F,w)}),mine=yp[fi],others=yp.filter(function(p,i){return i!==fi&&p!=null}).sort(function(a,b){return b-a}),mm=mp.filter(function(p,i){return i!==fi&&p!=null}).sort(function(a,b){return b-a});
+   var lead=mine!=null&&others.length?mine-others[0]:null,mlead=mm.length?mp[fi]-mm[0]:2;
+   if(lead!=null&&mlead>=1&&lead<Math.min(1,mlead*.5)){var ms=det[fi].stress,syl=r.words[fi].syl&&r.words[fi].syl.length>1&&ms?(r.words[fi].syl[ms.want].g||r.words[fi].syl[ms.want].s).toUpperCase():null;
+    items.push({i:fi,k:"focus",t:"这句的重点词是「"+det[fi].w+"」："+(syl?"在 "+syl+" 上":"这个词")+"把音调抬高、拉长，比别的词都突出。你读得和别的词一样平。"});if(det[fi].cls==="ok")det[fi].cls="warn"}}
+  var li=-1;r.words.forEach(function(w,i){if(w.err!=="Omission"&&w.off!=null)li=i});
+  if(li>=0&&M.words[li]){var ms2=wSlope(M.F,M.words[li]),ys=wSlope(r.F,r.words[li]),lw=det[li].w;
+   if(ms2!=null&&ys!=null){if(ms2<=-2&&ys>-.8){items.push({i:li,k:"end",t:"句尾「"+lw+"」要往下降，像把话说完；你读成了"+(ys>1.5?"往上扬":"平的")+"。"});if(det[li].cls==="ok")det[li].cls="warn"}
+    else if(ms2>=2&&ys<.8){items.push({i:li,k:"end",t:"句尾「"+lw+"」要往上扬；你读成了"+(ys<-1.5?"往下降":"平的")+"。"});if(det[li].cls==="ok")det[li].cls="warn"}}}}
+ var br=r.words.map(function(w,i){return w.brk?i:-1}).filter(function(i){return i>=0})[0];
+ if(br!=null)items.push({i:br,k:"break",t:r.words[br].brk==="UnexpectedBreak"?"「"+det[br].w+"」前面别停，和前一个词连起来读。":"「"+det[br].w+"」后面停一下再往下读。"});
+ det.forEach(function(d){items.forEach(function(it){if(it.i===d.i&&it.k!=="omit"&&it.k!=="ph"&&it.k!=="stress")d.notes.push(it.t)})});
+ if(!items.length){var lo=null;r.words.forEach(function(w,i){if(w.err!=="Omission"&&w.acc<L.pass&&(lo==null||w.acc<r.words[lo].acc))lo=i});
+  if(lo!=null){var wp=null;r.words[lo].ph.forEach(function(p){if(!wp||p.acc<wp.acc)wp=p});items.push({i:lo,k:"ph",t:"「"+det[lo].w+"」整体 "+Math.round(r.words[lo].acc)+" 分，最弱的是 /"+(wp?wp.p:"")+"/"+(wp&&wp.heard?"，你读得像 /"+wp.heard+"/":"")+"。"+(wp?tip(wp.p):"")});det[lo].cls="bad"}}
+ var order={omit:0,ph:1,stress:2,focus:3,end:4,"break":5};items.sort(function(a,b){return order[a.k]-order[b.k]});
+ var drill=det.filter(function(d){return d.cls==="bad"||(d.stress&&!d.stress.ok&&!d.stress.flat)}).map(function(d){return d.i});
+ var first=items.length?items[0].i:(det.filter(function(d){return d.cls!=="ok"})[0]||{}).i;
+ return{items:items.slice(0,4),det:det,drill:drill.slice(0,3),first:first==null?null:first}}
+/* 单词单练：音都过底线，重音和示范一致才算过 */
+function coachWord(r,want){var L=lvl(),w=r.words[0];if(!w||w.err==="Omission")return{ok:false,text:"没听清这个词，再读一次。"};
+ var b=null;w.ph.forEach(function(p){if(p.acc<L.floor&&(!b||p.acc<b.acc))b=p});
+ if(b)return{ok:false,acc:w.acc,text:"/"+b.p+"/ "+Math.round(b.acc)+" 分"+(b.heard?"，你读得像 /"+b.heard+"/":"")+"。"+tip(b.p)};
+ if(want!=null&&w.syl&&w.syl.length>want&&w.syl.length>=2){var g=stressOf(r.F,w);if(g&&g.margin>=1.5&&g.i!==want)return{ok:false,acc:w.acc,text:"音都对了。重音要在「"+pat(w,want)+"」，你读成了「"+pat(w,g.i)+"」。"}}
+ if(w.acc<L.pass)return{ok:false,acc:w.acc,text:"整体 "+Math.round(w.acc)+" 分，跟着示范再清楚一点。"};
+ return{ok:true,acc:w.acc}}
+/* 示范这一句：Azure 声音合成后自己也打一遍分，拿到每个词、每个音节的时间，存起来 */
+var MC={};
+async function model(text,words,rate){var k=(C.voice||"")+"|"+rate+"|"+text;if(MC[k])return MC[k];var X=await sdk(),it=await tts(text,rate),b=it.buf,n=b.length,src=b.getChannelData(0),ratio=b.sampleRate/16000,m=Math.floor(n/ratio),x=new Float32Array(m),pk=0,j;
+ for(j=0;j<m;j++){var s0=Math.floor(j*ratio),s1=Math.min(n,Math.floor((j+1)*ratio)),acc=0;for(var z=s0;z<s1;z++)acc+=src[z];x[j]=acc/Math.max(1,s1-s0);var ab=x[j]<0?-x[j]:x[j];if(ab>pk)pk=ab}
+ var g=pk>0?Math.min(30,.7/pk):1,pcm=new Int16Array(m);for(j=0;j<m;j++){x[j]*=g;pcm[j]=x[j]<0?x[j]*32768:x[j]*32767}
+ var raw=await recog(X,pcm,text);if(!raw.json)return null;var p=parse(JSON.parse(raw.json),words);p.F=feats(x,16000);p.buf=b;MC[k]=p;return p}
+/* 回放：他的录音、示范，整句或只一个词 */
+var PL=null;
+function stopPlay(){if(PL){var q=PL;PL=null;try{q.s.onended=null;q.s.stop()}catch(e){}q.res()}}
+function playBuf(buf,t0,t1){stopPlay();return new Promise(function(res){var a=ctx();if(!a||!buf)return res();var s=a.createBufferSource();s.buffer=buf;s.connect(a.destination);PL={s:s,res:res};s.onended=function(){if(PL&&PL.s===s)PL=null;res()};
+ var st=Math.max(0,t0||0);if(t1)s.start(0,st,Math.max(.05,t1-st));else s.start(0,st)})}
+function mineBuf(r){if(!r._b){var a=ctx();r._b=a.createBuffer(1,r.audio.length,16000);r._b.getChannelData(0).set(r.audio)}return r._b}
+function span(ws){var a=null,b=null;ws.forEach(function(w){if(w.off==null||w.err==="Omission")return;if(a==null)a=w.off;b=w.off+w.dur});return a==null?null:[a,b]}
+async function play(r,who,i){if(!await running())return;var me=who==="me",ws=me?r.words:(r.M&&r.M.words);if(!ws)return;var buf=me?mineBuf(r):r.M.buf;
+ if(i==null){var sp=span(ws);if(!sp)return;return playBuf(buf,sp[0]-.15,sp[1]+.25)}var w=ws[i];if(!w||w.off==null||w.err==="Omission")return;return playBuf(buf,w.off-.06,w.off+w.dur+.1)}
+/* 测试用：直接拿一段 16k 声音走一遍打分和纠正 */
+async function fromAudio(ref,x,o){o=o||{};var X=await sdk(),words=o.words||ref.split(/\s+/),mp=o.noModel?null:model(ref,words,o.mrate||.88),pcm=new Int16Array(x.length),k;for(k=0;k<x.length;k++){var v=Math.max(-1,Math.min(1,x[k]));pcm[k]=v<0?v*32768:v*32767}
+ var raw=await recog(X,pcm,ref);if(!raw.json)return raw;var r=parse(JSON.parse(raw.json),words);r.audio=x;r.F=feats(x,16000);r.ref=ref;if(mp)r.M=await mp;return r}
+function pause(ms){return new Promise(function(z){setTimeout(z,ms)})}
+async function compare(r,i){PL=null;var tok={};compare.t=tok;await play(r,"me",i);if(compare.t!==tok)return;await pause(i==null?500:350);if(compare.t!==tok)return;await play(r,"model",i)}
+function quiet(){compare.t={};stopPlay()}
+
 /* ---------- 弱音统计：给以后自动调难度用 ---------- */
 function track(r){var S;try{S=JSON.parse(localStorage.getItem("dojo.ph"))||{}}catch(e){S={}}r.words.forEach(function(w){w.ph.forEach(function(p){var o=S[p.p]||{n:0,s:0};o.n++;o.s+=p.acc;S[p.p]=o})});try{localStorage.setItem("dojo.ph",JSON.stringify(S))}catch(e){}}
 function weak(){var S;try{S=JSON.parse(localStorage.getItem("dojo.ph"))||{}}catch(e){S={}}return Object.keys(S).filter(function(k){return S[k].n>=8}).map(function(k){return{p:k,avg:Math.round(S[k].s/S[k].n),n:S[k].n}}).sort(function(a,b){return a.avg-b.avg}).slice(0,5)}
@@ -138,6 +230,6 @@ function weak(){var S;try{S=JSON.parse(localStorage.getItem("dojo.ph"))||{}}catc
 /* ---------- 设置 ---------- */
 async function test(){try{var X=await sdk();var c=cfg(X),sy=new X.SpeechSynthesizer(c,null);return await new Promise(function(res){sy.speakTextAsync("Ready.",function(r){sy.close();res(r.reason===X.ResultReason.SynthesizingAudioCompleted?"":errKind(r.errorDetails))},function(e){sy.close();res(errKind(e))})})}catch(e){return"sdk"}}
 function set(k,v){C[k]=v;save()}
-window.JUDGE={mics:mics,warm:function(){ctx()},on:on,cfg:function(){return C},set:set,lvl:lvl,LEVELS:LEVELS,VOICES:VOICES,REGIONS:REGIONS,say:say,hush:hush,assess:assess,stop:stop,verdict:verdict,explain:explain,scores:scores,plot:plot,track:track,weak:weak,test:test,closeMic:closeMic,
- _t:{pitchTrack:pitchTrack,parse:parse,verdict:verdict,explain:explain,worst:worst}};
+window.JUDGE={mics:mics,warm:function(){ctx()},on:on,cfg:function(){return C},set:set,lvl:lvl,LEVELS:LEVELS,VOICES:VOICES,REGIONS:REGIONS,say:say,hush:hush,assess:assess,stop:stop,verdict:verdict,explain:explain,scores:scores,plot:plot,track:track,weak:weak,test:test,closeMic:closeMic,tip:tip,coach:coach,coachWord:coachWord,stressOf:stressOf,play:play,compare:compare,quiet:quiet,model:model,
+ _t:{fromAudio:fromAudio,feats:feats,stressOf:stressOf,coach:coach,pat:pat,pitchTrack:pitchTrack,parse:parse,verdict:verdict,explain:explain,worst:worst}};
 })();
