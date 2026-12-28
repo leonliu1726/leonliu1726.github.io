@@ -48,14 +48,14 @@ function plot(cv,model,mine){if(!cv||!cv.getContext)return;var d=window.devicePi
 
 /* ---------- 示范：Azure 神经音色 ---------- */
 var cache={},cur=null;
-function ssml(t,rate){var pct=Math.round((rate-1)*100);var e=t.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");return'<speak version="1.0" xmlns="http://www.w3.org/2001/10/synthesis" xml:lang="en-US"><voice name="'+(C.voice||VOICES[0][0])+'"><prosody rate="'+(pct>=0?"+":"")+pct+'%">'+e+"</prosody></voice></speak>"}
-async function tts(t,rate){var k=(C.voice||"")+"|"+rate+"|"+t;if(cache[k])return cache[k];var X=await sdk(),c=cfg(X);c.speechSynthesisOutputFormat=X.SpeechSynthesisOutputFormat.Riff24Khz16BitMonoPcm;
- var sy=new X.SpeechSynthesizer(c,null);var data=await new Promise(function(res,rej){sy.speakSsmlAsync(ssml(t,rate),function(r){sy.close();if(r.reason===X.ResultReason.SynthesizingAudioCompleted)res(r.audioData);else rej(new Error(r.errorDetails||"tts"))},function(e){sy.close();rej(new Error(e))})});
+function ssml(t,rate,vo){var pct=Math.round((rate-1)*100);var e=t.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");return'<speak version="1.0" xmlns="http://www.w3.org/2001/10/synthesis" xml:lang="en-US"><voice name="'+(vo||C.voice||VOICES[0][0])+'"><prosody rate="'+(pct>=0?"+":"")+pct+'%">'+e+"</prosody></voice></speak>"}
+async function tts(t,rate,vo){var k=(vo||C.voice||"")+"|"+rate+"|"+t;if(cache[k])return cache[k];var X=await sdk(),c=cfg(X);c.speechSynthesisOutputFormat=X.SpeechSynthesisOutputFormat.Riff24Khz16BitMonoPcm;
+ var sy=new X.SpeechSynthesizer(c,null);var data=await new Promise(function(res,rej){sy.speakSsmlAsync(ssml(t,rate,vo),function(r){sy.close();if(r.reason===X.ResultReason.SynthesizingAudioCompleted)res(r.audioData);else rej(new Error(r.errorDetails||"tts"))},function(e){sy.close();rej(new Error(e))})});
  var a=ctx(),buf=await a.decodeAudioData(data.slice(0));var item={buf:buf,pitch:null};cache[k]=item;return item}
 var lastModel=null;
-async function say(t,rate){/* 成功返回 true；失败返回 false，由道场改用浏览器自带朗读 */
+async function say(t,rate,vo){/* 成功返回 true；失败返回 false，由道场改用浏览器自带朗读 */
  if(!await running())return false;
- try{var it=await tts(t,rate)}catch(e){return false}
+ try{var it=await tts(t,rate,vo)}catch(e){return false}
  if(!it.pitch)it.pitch=pitchTrack(it.buf.getChannelData(0),it.buf.sampleRate)||[];lastModel=it.pitch;
  var a=ctx();return new Promise(function(res){var s=a.createBufferSource();s.buffer=it.buf;s.connect(a.destination);cur={s:s,res:res};s.onended=function(){cur=null;res(true)};s.start()})}
 function hush(){quiet();if(cur){try{cur.s.onended=null;cur.s.stop()}catch(e){}var r=cur.res;cur=null;r(true)}}
@@ -63,42 +63,47 @@ function hush(){quiet();if(cur){try{cur.s.onended=null;cur.s.stop()}catch(e){}va
 /* ---------- 打分 ---------- */
 var LIVE=null;
 function wnorm(w){return String(w).toLowerCase().replace(/[’‘]/g,"'").replace(/[^a-z0-9']/g,"")}
-async function assess(ref,o){/* 先在本机录下这一句（说完停顿约 1 秒自动停），整段放大后一次交给 Azure 打分 */
- var X;try{X=await sdk()}catch(e){return{err:"sdk"}}
- var mp=o.noModel?null:model(ref,o.words||ref.split(/\s+/),o.mrate||.88).catch(function(){return null});
+async function record(o){/* 本机录下一句：说完停顿约 1 秒（o.tail 可调）自动停 */
  var ms;try{ms=await micStream()}catch(e){return{err:"denied"}}
  if(!await running())return{err:"gesture"};
  var a=ctx(),src=a.createMediaStreamSource(ms),proc=a.createScriptProcessor(2048,1,1),mute=a.createGain(),chunks=[],frames=0;mute.gain.value=0;
- var sr=a.sampleRate,hop=2048/sr,floor=null,fl=[],talking=false,heard=0,quiet=0,elapsed=0,peakAll=0;
+ var sr=a.sampleRate,hop=2048/sr,floor=null,fl=[],talking=false,heard=0,quiet=0,elapsed=0,peakAll=0,tail=o.tail||1;
  var rec=await new Promise(function(res){var done=false;function fin(v){if(done)return;done=true;LIVE=null;res(v)}
   LIVE={stop:function(){fin(talking?{ok:1}:{stopped:1})}};
   proc.onaudioprocess=function(e){if(done)return;var d=e.inputBuffer.getChannelData(0),q=0,k;frames++;elapsed+=hop;
    for(k=0;k<d.length;k++)q+=d[k]*d[k];var rms=Math.sqrt(q/d.length);chunks.push(new Float32Array(d));
    if(elapsed<.35){fl.push(rms);return}if(floor==null){fl.sort(function(x,y){return x-y});floor=fl[Math.floor(fl.length*.3)]||0}
    if(!talking&&rms<floor)floor=rms;var th=Math.max(floor*2.5,.003),lv=floor?Math.min(1,rms/(th*4)):0;if(o.level)o.level(lv*.08);
-   if(rms>th){heard+=hop;quiet=0;if(heard>.25)talking=true;if(rms>peakAll)peakAll=rms}else if(talking){quiet+=hop;if(quiet>1)fin({ok:1})}
+   if(rms>th){heard+=hop;quiet=0;if(heard>.25)talking=true;if(rms>peakAll)peakAll=rms}else if(talking){quiet+=hop;if(quiet>tail)fin({ok:1})}
    if(!talking&&elapsed>10)fin({silent:1});if(elapsed>(o.max||15000)/1000)fin(talking?{ok:1}:{silent:1})};
   src.connect(proc);proc.connect(mute);mute.connect(a.destination);
   setTimeout(function(){if(!frames)fin({nosound:1})},2500)});
  try{proc.disconnect();src.disconnect();mute.disconnect()}catch(e){}
  if(rec.nosound)return{err:"nosound"};if(rec.stopped)return{stopped:1};if(rec.silent)return{empty:1};
- /* 拼起来，整段放大到峰值 0.7 左右，降到 16k 送去打分 */
+ if(o.level)o.level(0);
  var n=0;chunks.forEach(function(c){n+=c.length});var all=new Float32Array(n),p=0;chunks.forEach(function(c){all.set(c,p);p+=c.length});
  var pk=0,k;for(k=0;k<n;k++){var ab=all[k]<0?-all[k]:all[k];if(ab>pk)pk=ab}var g=pk>0?Math.min(30,.7/pk):1;
- var ratio=sr/16000,m=Math.floor(n/ratio),pcm=new Int16Array(m);for(k=0;k<m;k++){var s0=Math.floor(k*ratio),s1=Math.min(n,Math.floor((k+1)*ratio)),acc=0;for(var z=s0;z<s1;z++)acc+=all[z];var v=acc/Math.max(1,s1-s0)*g;v=v>1?1:v<-1?-1:v;pcm[k]=v<0?v*32768:v*32767}
- if(o.level)o.level(0);
- var f16=new Float32Array(m);for(k=0;k<m;k++)f16[k]=pcm[k]/32768;
- var raw=await recog(X,pcm,ref);
+ var ratio=sr/16000,m=Math.floor(n/ratio),pcm=new Int16Array(m),f16=new Float32Array(m);for(k=0;k<m;k++){var s0=Math.floor(k*ratio),s1=Math.min(n,Math.floor((k+1)*ratio)),acc=0;for(var z=s0;z<s1;z++)acc+=all[z];var v=acc/Math.max(1,s1-s0)*g;v=v>1?1:v<-1?-1:v;pcm[k]=v<0?v*32768:v*32767;f16[k]=v}
+ return{pcm:pcm,f16:f16,all:all,sr:sr,peak:peakAll}}
+async function assess(ref,o){/* 录下这一句，整段放大后一次交给 Azure 打分 */
+ var X;try{X=await sdk()}catch(e){return{err:"sdk"}}
+ var mp=o.noModel?null:model(ref,o.words||ref.split(/\s+/),o.mrate||.88).catch(function(){return null});
+ var R=await record(o);if(R.err)return{err:R.err};if(R.nosound)return{err:"nosound"};if(R.stopped)return{stopped:1};if(R.empty)return{empty:1};
+ var raw=await recog(X,R.pcm,ref);
  if(raw.err)return{err:raw.err};if(!raw.json)return{empty:1};
- var r=parse(JSON.parse(raw.json),o.words||ref.split(/\s+/));r.mine=pitchTrack(all,sr);r.model=lastModel;r.peak=peakAll;
- r.audio=f16;r.F=feats(f16,16000);r.ref=ref;
+ var r=parse(JSON.parse(raw.json),o.words||ref.split(/\s+/));r.mine=pitchTrack(R.all,R.sr);r.model=lastModel;r.peak=R.peak;
+ r.audio=R.f16;r.F=feats(R.f16,16000);r.ref=ref;
  if(mp)r.M=await Promise.race([mp,new Promise(function(z){setTimeout(function(){z(null)},6000)})]);
  return r}
+/* 自由说：录下来，只转成文字（今日一问用） */
+async function transcribe(o){var X;try{X=await sdk()}catch(e){return{err:"sdk"}}
+ var R=await record(Object.assign({tail:1.8,max:40000},o));if(R.err)return{err:R.err};if(R.nosound)return{err:"nosound"};if(R.stopped)return{stopped:1};if(R.empty)return{empty:1};
+ var raw=await recog(X,R.pcm,null);if(raw.err)return{err:raw.err};if(!raw.json)return{empty:1};var j=JSON.parse(raw.json);return{text:j.DisplayText||((j.NBest||[])[0]||{}).Display||""}}
 /* 送一段 16k 录音给 Azure 打分，学生和示范共用 */
 function recog(X,pcm,ref){var push=X.AudioInputStream.createPushStream(X.AudioStreamFormat.getWaveFormatPCM(16000,16,1));push.write(pcm.buffer);push.write(new Int16Array(16000).buffer);push.close();
  var sr2=new X.SpeechRecognizer(cfg(X),X.AudioConfig.fromStreamInput(push));
- var pa=new X.PronunciationAssessmentConfig(ref,X.PronunciationAssessmentGradingSystem.HundredMark,X.PronunciationAssessmentGranularity.Phoneme,true);
- pa.phonemeAlphabet="IPA";pa.nbestPhonemeCount=5;pa.enableProsodyAssessment=true;pa.applyTo(sr2);
+ if(ref){var pa=new X.PronunciationAssessmentConfig(ref,X.PronunciationAssessmentGradingSystem.HundredMark,X.PronunciationAssessmentGranularity.Phoneme,true);
+ pa.phonemeAlphabet="IPA";pa.nbestPhonemeCount=5;pa.enableProsodyAssessment=true;pa.applyTo(sr2)}
  return new Promise(function(res){var done=false,to=setTimeout(function(){fin({err:"network"})},15000);function fin(v){if(done)return;done=true;clearTimeout(to);try{sr2.close()}catch(e){}res(v)}
   sr2.canceled=function(s,e){if(e.reason===X.CancellationReason.Error)fin({err:errKind(e.errorDetails||e.errorCode)})};
   sr2.recognizeOnceAsync(function(r){if(r.reason===X.ResultReason.RecognizedSpeech)fin({json:r.properties.getProperty(X.PropertyId.SpeechServiceResponse_JsonResult)});else if(r.reason===X.ResultReason.Canceled){var d=X.CancellationDetails.fromResult(r);fin(d.reason===X.CancellationReason.Error?{err:errKind(d.errorDetails)}:{empty:1})}else fin({empty:1})},function(e){fin({err:errKind(e)})})})}
@@ -130,7 +135,9 @@ var TIP={"θ":"舌尖轻放在上下齿之间往外送气，别发成 s 或 f。
 "ɝ":"舌尖卷起不碰上颚，像带卷舌的「饿」。","ɚ":"舌尖卷起不碰上颚，轻读一带而过。","eɪ":"从 e 滑到 ɪ，要滑完整，别只发「诶」。","aɪ":"从「啊」滑到 ɪ，滑完整。","oʊ":"从 o 滑到 ʊ，嘴唇逐渐收圆，别只发「欧」。","aʊ":"从「啊」滑到 ʊ，嘴唇收圆。","ɔɪ":"从 ɔ 滑到 ɪ，滑完整。",
 "z":"s 的口型加声带振动；词尾的 s 常读 z。","s":"舌尖靠近上齿龈送气，清脆，别发成 sh。","ʒ":"像 ʃ 加声带振动，嘴唇微撅。","ʃ":"嘴唇微撅、舌面抬起，比中文「希」更圆。","tʃ":"嘴唇微撅，舌尖先堵住再猛地放开。","dʒ":"嘴唇微撅，舌尖先堵住再放开，声带振动。",
 "f":"上齿轻碰下唇送气，别发成 h。","h":"只是轻轻呼气，别带中文「喝」的摩擦。","t":"词尾 t 要做出口型轻轻收住，别吞掉，也别加「呃」。","d":"词尾 d 要轻轻收住、声带振动，别吞掉。","k":"词尾 k 舌根顶住收住，别吞掉。","g":"词尾 g 舌根顶住、声带振动，别吞掉。","p":"双唇闭紧再放开，词尾也要闭上。","b":"双唇闭紧再放开，声带振动。","m":"双唇闭上，从鼻子出声，词尾别张嘴。"};
-function tip(p){return TIP[p]||TIP[String(p).replace(/ː/,"")]||"跟着示范慢一点，把这个音拉清楚。"}
+var TIP0={t:"舌尖顶住上齿龈，有力地弹开送气，别发成中文的「特」。",d:"舌尖顶住上齿龈再弹开，声带振动。",k:"舌根抵住软腭，弹开送气。",g:"舌根抵住软腭弹开，声带振动。",p:"双唇闭紧，猛地放开送气。"};
+function tip(p,last){if(!last&&TIP0[p])return TIP0[p];return TIP[p]||TIP[String(p).replace(/ː/,"")]||"跟着示范慢一点，把这个音拉清楚。"}
+function tipIn(w,p){var ph=w&&w.ph||[];return tip(p.p||p,ph.length&&ph[ph.length-1]===p)}
 function cw(w){return String(w).replace(/^[^A-Za-z']+|[^A-Za-z']+$/g,"")}
 function explain(r){var b=worst(r),L=lvl(),t="";
  if(b){if(b.omit)t="「"+cw(b.w)+"」没读到，别漏词。";else if(b.acc<L.floor||r.acc<L.pass)t="「"+cw(b.w)+"」里的 /"+b.p+"/ "+Math.round(b.acc)+" 分"+(b.heard?"，听着像 /"+b.heard+"/":"")+"。"+tip(b.p)}
@@ -178,7 +185,7 @@ function coach(r){var L=lvl(),M=r.M,items=[],det=r.words.map(function(w,i){var d
   return d});
  det.forEach(function(d){var w=r.words[d.i];if(d.omit){items.push({i:d.i,k:"omit",t:"「"+d.w+"」漏读了，示范里它在 "+(det[d.i-1]?"「"+det[d.i-1].w+"」后面":"句首")+"。"});return}
   var b=null;w.ph.forEach(function(p){if(p.acc<L.floor&&(!b||p.acc<b.acc))b=p});
-  if(b)items.push({i:d.i,k:"ph",t:"「"+d.w+"」里的 /"+b.p+"/ "+Math.round(b.acc)+" 分"+(b.heard?"，你读得像 /"+b.heard+"/":"")+"。"+tip(b.p)})});
+  if(b)items.push({i:d.i,k:"ph",t:"「"+d.w+"」里的 /"+b.p+"/ "+Math.round(b.acc)+" 分"+(b.heard?"，你读得像 /"+b.heard+"/":"")+"。"+tipIn(w,b)})});
  det.forEach(function(d){if(d.stress&&d.stress.ok===false)items.push({i:d.i,k:"stress",t:"「"+d.w+"」"+d.stress.text})});
  /* 语调：重点词要突出，句尾升降要对 */
  if(M&&M.F){var mp=M.words.map(function(w,i){return FW[wnorm(r.words[i].w)]||M.words[i].err==="Omission"?null:wPeak(M.F,w)}),fi=-1;mp.forEach(function(p,i){if(p!=null&&(fi<0||p>mp[fi]))fi=i});
@@ -202,7 +209,7 @@ function coach(r){var L=lvl(),M=r.M,items=[],det=r.words.map(function(w,i){var d
 /* 单词单练：音都过底线，重音和示范一致才算过 */
 function coachWord(r,want){var L=lvl(),w=r.words[0];if(!w||w.err==="Omission")return{ok:false,text:"没听清这个词，再读一次。"};
  var b=null;w.ph.forEach(function(p){if(p.acc<L.floor&&(!b||p.acc<b.acc))b=p});
- if(b)return{ok:false,acc:w.acc,text:"/"+b.p+"/ "+Math.round(b.acc)+" 分"+(b.heard?"，你读得像 /"+b.heard+"/":"")+"。"+tip(b.p)};
+ if(b)return{ok:false,acc:w.acc,text:"/"+b.p+"/ "+Math.round(b.acc)+" 分"+(b.heard?"，你读得像 /"+b.heard+"/":"")+"。"+tipIn(w,b)};
  if(want==null)want=dictStress(w);if(want!=null&&w.syl&&w.syl.length>want&&w.syl.length>=2){var g=stressOf(r.F,w);if(g&&g.margin>=2.5&&g.i!==want)return{ok:false,acc:w.acc,text:"音都对了。重音要在「"+pat(w,want)+"」，你读成了「"+pat(w,g.i)+"」。"}}
  if(w.acc<L.pass)return{ok:false,acc:w.acc,text:"整体 "+Math.round(w.acc)+" 分，跟着示范再清楚一点。"};
  return{ok:true,acc:w.acc}}
@@ -230,11 +237,12 @@ function quiet(){compare.t={};stopPlay()}
 
 /* ---------- 弱音统计：给以后自动调难度用 ---------- */
 function track(r){var S;try{S=JSON.parse(localStorage.getItem("dojo.ph"))||{}}catch(e){S={}}r.words.forEach(function(w){w.ph.forEach(function(p){var o=S[p.p]||{n:0,s:0};o.n++;o.s+=p.acc;S[p.p]=o})});try{localStorage.setItem("dojo.ph",JSON.stringify(S))}catch(e){}}
+function phStats(){var S;try{S=JSON.parse(localStorage.getItem("dojo.ph"))||{}}catch(e){S={}}var o={};Object.keys(S).forEach(function(k){if(S[k].n>=8)o[k]=Math.round(S[k].s/S[k].n)});return o}
 function weak(){var S;try{S=JSON.parse(localStorage.getItem("dojo.ph"))||{}}catch(e){S={}}return Object.keys(S).filter(function(k){return S[k].n>=8}).map(function(k){return{p:k,avg:Math.round(S[k].s/S[k].n),n:S[k].n}}).sort(function(a,b){return a.avg-b.avg}).slice(0,5)}
 
 /* ---------- 设置 ---------- */
 async function test(){try{var X=await sdk();var c=cfg(X),sy=new X.SpeechSynthesizer(c,null);return await new Promise(function(res){sy.speakTextAsync("Ready.",function(r){sy.close();res(r.reason===X.ResultReason.SynthesizingAudioCompleted?"":errKind(r.errorDetails))},function(e){sy.close();res(errKind(e))})})}catch(e){return"sdk"}}
 function set(k,v){C[k]=v;save()}
-window.JUDGE={mics:mics,warm:function(){ctx()},on:on,cfg:function(){return C},set:set,lvl:lvl,LEVELS:LEVELS,VOICES:VOICES,REGIONS:REGIONS,say:say,hush:hush,assess:assess,stop:stop,verdict:verdict,explain:explain,scores:scores,plot:plot,track:track,weak:weak,test:test,closeMic:closeMic,tip:tip,coach:coach,coachWord:coachWord,stressOf:stressOf,play:play,compare:compare,quiet:quiet,model:model,
+window.JUDGE={mics:mics,warm:function(){ctx()},on:on,cfg:function(){return C},set:set,lvl:lvl,LEVELS:LEVELS,VOICES:VOICES,REGIONS:REGIONS,say:say,hush:hush,assess:assess,stop:stop,verdict:verdict,explain:explain,scores:scores,plot:plot,track:track,weak:weak,test:test,closeMic:closeMic,tip:tip,tipIn:tipIn,transcribe:transcribe,phStats:phStats,coach:coach,coachWord:coachWord,stressOf:stressOf,play:play,compare:compare,quiet:quiet,model:model,
  _t:{dictStress:dictStress,weight:weight,fromAudio:fromAudio,feats:feats,stressOf:stressOf,coach:coach,pat:pat,pitchTrack:pitchTrack,parse:parse,verdict:verdict,explain:explain,worst:worst}};
 })();

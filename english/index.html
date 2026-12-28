@@ -45,6 +45,12 @@ main.top{justify-content:flex-start;overflow:auto}
 .ipa{font-size:26px;margin:4px 0;font-family:"Segoe UI","Lucida Sans Unicode","Charis SIL",sans-serif}.ipa .pp{display:inline-block;text-align:center;margin:0 1px;vertical-align:top}.ipa .pp small{display:block;font-size:13px;line-height:1.2}.ipa .ok{color:var(--ok)}.ipa .warn{color:#e7c46a}.ipa .bad{color:var(--no)}
 .st{font-size:19px;margin:4px 0;color:var(--dim)}.st b{color:var(--ac);font-size:22px;letter-spacing:.02em}.st .g{color:var(--ok)}.st .n{color:var(--no)}
 .card .bt{margin-top:6px}.card .bt button{border:1px solid var(--ln);border-radius:999px;padding:4px 14px;margin:6px 8px 0 0;font-size:16px;min-height:40px}.card .bt button:hover{border-color:var(--ac)}
+.line.hid span,.line.hid b{color:transparent;border-bottom:3px solid var(--ln)}.line.sm{font-size:clamp(24px,3.4vw,36px)}.fb .dim{opacity:.3}
+.dash{display:flex;align-items:center;gap:16px;margin:0 auto 22px;text-align:left;max-width:560px;width:100%}.ring{--p:0;flex:none;width:74px;height:74px;border-radius:50%;background:conic-gradient(var(--ok) calc(var(--p)*360deg),var(--ln) 0);display:grid;place-items:center;font-size:15px;color:var(--dim);position:relative}.ring::before{content:"";position:absolute;inset:7px;border-radius:50%;background:var(--bg)}.ring b{color:var(--tx);font-size:22px}.ring *{position:relative}.ring{place-content:center;grid-auto-flow:column;align-items:baseline}
+.dl{flex:1;font-size:18px}.dl small{color:var(--dim);font-size:15px}.xp{height:6px;border-radius:3px;background:var(--ln);margin:6px 0 4px;overflow:hidden}.xp i{display:block;height:100%;background:var(--ac)}
+.duo{display:flex;gap:18px;justify-content:center;margin-top:22px}.duo button{font-size:clamp(30px,4.5vw,46px);border:2px solid var(--ln);border-radius:16px;padding:14px 34px;min-width:180px}.duo button:hover{border-color:var(--ac)}.duo .ok{border-color:var(--ok);color:var(--ok)}.duo .no{border-color:var(--no);color:var(--no)}
+body.rvm #orb{width:92px;height:92px;font-size:18px}body.rvm footer{padding-top:4px;gap:6px}
+.note{color:var(--dim);font-size:16px}
 @media (max-height:680px){.pc{height:56px}.tip{font-size:17px}#orb{width:96px;height:96px;font-size:19px}footer{padding-bottom:10px;gap:6px}.zh{margin-top:10px}.key{margin-top:8px}#step{margin-bottom:10px}.fb{margin-top:8px;min-height:36px}}
 @media (prefers-reduced-motion:reduce){#orb.talk,.line.win,.pop{animation:none}}
 </style></head>
@@ -53,6 +59,6 @@ main.top{justify-content:flex-start;overflow:auto}
 <main id="v"></main>
 <footer><button id="orb"></button><div id="hint" role="status"></div><div id="act"></div></footer>
 <script src="data.js?v=9"></script>
-<script src="stress.js?v=1"></script><script src="judge.js?v=12"></script>
-<script src="app.js?v=16"></script>
+<script src="dao.js?v=1"></script><script src="stress.js?v=2"></script><script src="ai.js?v=1"></script><script src="judge.js?v=13"></script>
+<script src="app.js?v=17"></script>
 </body></html>
