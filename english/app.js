@@ -134,10 +134,10 @@ async function drill(l,id,o){var ws=parse(l.en).filter(function(x){return o.seg=
 function card(d,ar){var w=ar.words[d.i],L=JUDGE.lvl(),h='<div class="card"><div class="cw en">'+esc(d.w)+"</div>";
   if(d.omit)return h+'<div class="tip">这个词漏读了。先听示范，再整句连起来读。</div><div class="bt"><button data-p="model">▶ 示范</button><button data-p="slow">🐢 慢速示范</button></div></div>';
   h+='<div class="ipa">/'+w.ph.map(function(p){var c=p.acc<L.floor?"bad":p.acc<L.pass?"warn":"ok";return'<span class="pp '+c+'">'+esc(p.p)+(c!=="ok"?"<small>"+Math.round(p.acc)+(p.heard?" 像 "+esc(p.heard):"")+"</small>":"")+"</span>"}).join("")+"/</div>";
-  if(d.stress)h+='<div class="st">重音：<b class="en">'+esc(d.stress.pat)+"</b>"+(d.stress.ok?' <span class="g">✓ 你读对了</span>':d.stress.gotPat?' 　你读成：<span class="n en">'+esc(d.stress.gotPat)+"</span>":' 　<span class="n">你几个音节一样重</span>')+"</div>";
+  if(d.stress)h+='<div class="st">重音：<b class="en">'+esc(d.stress.pat)+"</b>"+(d.stress.ok===true?' <span class="g">✓ 你读对了</span>':d.stress.ok===false?' 　你读成：<span class="n en">'+esc(d.stress.gotPat)+"</span>":"")+"</div>";
   var bads=w.ph.filter(function(p){return p.acc<L.pass}).sort(function(a,b){return a.acc-b.acc}).slice(0,2),seen={};
   bads.forEach(function(p){if(seen[p.p])return;seen[p.p]=1;h+='<div class="tip"><b>/'+esc(p.p)+"/</b>"+(p.heard?"（你读成了 /"+esc(p.heard)+"/）":"")+"："+esc(JUDGE.tip(p.p))+"</div>"});
-  if(d.stress&&!d.stress.ok)h+='<div class="tip">'+esc(d.stress.text)+"</div>";
+  if(d.stress&&d.stress.ok===false)h+='<div class="tip">'+esc(d.stress.text)+"</div>";
   d.notes.forEach(function(t){h+='<div class="tip">'+esc(t)+"</div>"});
   if(d.cls==="ok"&&!d.notes.length)h+='<div class="tip">这个词读得好。</div>';
   return h+'<div class="bt"><button data-p="cmp">▶ 对比：你 → 示范</button><button data-p="me">▶ 你读的</button><button data-p="model">▶ 示范</button><button data-p="slow">🐢 慢速示范</button></div></div>'}

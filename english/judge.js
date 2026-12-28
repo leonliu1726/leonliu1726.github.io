@@ -142,11 +142,13 @@ function scores(r){return"发音 "+r.acc+(r.pros!=null?" · 语调 "+r.pros:"")+
 
 /* ---------- 纠正层：逐词、逐音节，和示范比 ---------- */
 /* 每 10ms 一帧：响度 db，音高 st（半音，相对本人中位数，无声为 null） */
-function feats(x,sr){var H=Math.round(sr*.01),W=Math.round(sr*.03),lo=Math.floor(sr/400),hi=Math.ceil(sr/70),db=[],hz=[],p,i,l,cs=new Float32Array(hi+1);
- for(p=0;p+W+hi<x.length;p+=H){var e=0;for(i=0;i<W;i++)e+=x[p+i]*x[p+i];var rms=Math.sqrt(e/W);db.push(20*Math.log(rms+1e-5)/Math.LN10);
-  if(rms<.012){hz.push(null);continue}var best=0;
+function feats(x,sr){var H=Math.round(sr*.01),W=Math.round(sr*.03),lo=Math.floor(sr/400),hi=Math.ceil(sr/70),db=[],hz=[],R=[],p,i,l,cs=new Float32Array(hi+1);
+ for(p=0;p+W+hi<x.length;p+=H){var e0=0;for(i=0;i<W;i++)e0+=x[p+i]*x[p+i];R.push(Math.sqrt(e0/W))}
+ var rs=R.slice().sort(function(a,b){return a-b}),thr=Math.max(.004,.08*(rs[Math.floor(rs.length*.95)]||0)),f=0;
+ for(p=0;p+W+hi<x.length;p+=H,f++){var e=0;for(i=0;i<W;i++)e+=x[p+i]*x[p+i];var rms=R[f];db.push(20*Math.log(rms+1e-5)/Math.LN10);
+  if(rms<thr){hz.push(null);continue}var best=0;
   for(l=lo;l<=hi;l++){var c=0,e2=0;for(i=0;i<W;i++){c+=x[p+i]*x[p+i+l];e2+=x[p+i+l]*x[p+i+l]}cs[l]=c/Math.sqrt(e*e2+1e-12);if(cs[l]>best)best=cs[l]}
-  var bl=0;if(best>.6)for(l=lo+1;l<hi;l++)if(cs[l]>=.9*best&&cs[l]>=cs[l-1]&&cs[l]>=cs[l+1]){bl=l;break}hz.push(bl?sr/bl:null)}
+  var bl=0;if(best>.5)for(l=lo+1;l<hi;l++)if(cs[l]>=.88*best&&cs[l]>=cs[l-1]&&cs[l]>=cs[l+1]){bl=l;break}hz.push(bl?sr/bl:null)}
  var v=hz.filter(Boolean).sort(function(a,b){return a-b}),med=v.length?v[v.length>>1]:120;
  var st=hz.map(function(z){return z?12*Math.log(z/med)/Math.LN2:null});
  st=st.map(function(z,k){if(z==null)return null;var w=[st[k-1],z,st[k+1]].filter(function(q){return q!=null}).sort(function(a,b){return a-b});var m=w[w.length>>1];return Math.abs(m)>10?null:m});
@@ -154,7 +156,9 @@ function feats(x,sr){var H=Math.round(sr*.01),W=Math.round(sr*.03),lo=Math.floor
 function frames(F,off,dur){var a=Math.max(0,Math.round((off-.015)/.01)),b=Math.min(F.db.length,Math.round((off+dur-.015)/.01)+1);return[a,Math.max(a+1,b)]}
 function pct(arr,q){var v=arr.filter(function(z){return z!=null}).sort(function(a,b){return a-b});return v.length?v[Math.min(v.length-1,Math.floor(v.length*q))]:null}
 /* 一个音节有多「重」：响度 + 音高 + 长度 */
-function weight(F,y){var r=frames(F,y.off,y.dur),L=pct(F.db.slice(r[0],r[1]),.8),P=pct(F.st.slice(r[0],r[1]),.8);return(L==null?-60:L)+.8*(P==null?-3:P)+15*y.dur}
+function weight(F,y){var r=frames(F,y.off,y.dur),d=F.db.slice(r[0],r[1]),s=F.st.slice(r[0],r[1]),L=pct(d,.8),vr=s.filter(function(z){return z!=null}).length/Math.max(1,s.length),P=vr>=.4?pct(s,.5):null;return(L==null?-60:L)+.5*(P==null?-3:P)+10*y.dur}
+/* 该重读哪个音节：查发音词典（不准的声学判断不用来定标准） */
+function dictStress(w){var t=wnorm(w.w),e=window.STRESS&&window.STRESS[t.replace(/^'+|'+$/g,"")];if(!e||!w.syl||w.syl.length!==e[0])return null;return e[1]}
 function stressOf(F,w){if(!F||!w||!w.syl||w.syl.length<2)return null;var sc=w.syl.map(function(y){return weight(F,y)}),i=0,k;for(k=1;k<sc.length;k++)if(sc[k]>sc[i])i=k;
  var sec=sc.filter(function(_,k){return k!==i}).reduce(function(a,b){return Math.max(a,b)},-1e9);return{i:i,margin:sc[i]-sec}}
 function pat(w,i){var ok=w.syl.every(function(y){return y.g});return w.syl.map(function(y,k){var t=ok?y.g:y.s;return k===i?(ok?t.toUpperCase():"ˈ"+t):t}).join("-")}
@@ -166,20 +170,19 @@ function coach(r){var L=lvl(),M=r.M,items=[],det=r.words.map(function(w,i){var d
   if(w.err==="Omission"){d.cls="bad";d.omit=true;d.notes.push("这个词漏读了。");return d}
   var bad=w.ph.filter(function(p){return p.acc<L.floor}),soft=w.ph.filter(function(p){return p.acc<L.pass});
   if(bad.length)d.cls="bad";else if(soft.length||w.acc<L.pass)d.cls="warn";
-  var mw=M&&M.words[i];if(mw&&mw.syl&&w.syl&&mw.syl.length>=2&&mw.syl.length===w.syl.length){var want=stressOf(M.F,mw),got=stressOf(r.F,w);
-   if(want&&want.margin>=2){var s={want:want.i,pat:pat(w,want.i),got:got?got.i:null,flat:!got||got.margin<1.5};s.ok=!s.flat&&got.i===want.i;
-    if(!s.ok){s.gotPat=s.flat?null:pat(w,got.i);s.text=s.flat?"重音在「"+s.pat+"」，你几个音节读得一样重：把 "+(w.syl[want.i].g||w.syl[want.i].s).toUpperCase()+" 读得更响、更长、音调更高。":"重音在「"+s.pat+"」，你读成了「"+s.gotPat+"」。";if(d.cls==="ok")d.cls="warn"}
-    d.stress=s}}
+  var want=dictStress(w);if(want!=null){var got=stressOf(r.F,w),s={want:want,pat:pat(w,want),ok:null};
+   if(got&&got.margin>=2.5){s.ok=got.i===want;if(!s.ok){s.gotPat=pat(w,got.i);s.text="重音在「"+s.pat+"」，你读成了「"+s.gotPat+"」：把 "+(w.syl[want].g||w.syl[want].s).toUpperCase()+" 读得更响、更长、音调更高，其他音节轻一点。";if(d.cls==="ok")d.cls="warn"}}
+   d.stress=s}
   return d});
  det.forEach(function(d){var w=r.words[d.i];if(d.omit){items.push({i:d.i,k:"omit",t:"「"+d.w+"」漏读了，示范里它在 "+(det[d.i-1]?"「"+det[d.i-1].w+"」后面":"句首")+"。"});return}
   var b=null;w.ph.forEach(function(p){if(p.acc<L.floor&&(!b||p.acc<b.acc))b=p});
   if(b)items.push({i:d.i,k:"ph",t:"「"+d.w+"」里的 /"+b.p+"/ "+Math.round(b.acc)+" 分"+(b.heard?"，你读得像 /"+b.heard+"/":"")+"。"+tip(b.p)})});
- det.forEach(function(d){if(d.stress&&!d.stress.ok)items.push({i:d.i,k:"stress",t:"「"+d.w+"」"+d.stress.text})});
+ det.forEach(function(d){if(d.stress&&d.stress.ok===false)items.push({i:d.i,k:"stress",t:"「"+d.w+"」"+d.stress.text})});
  /* 语调：重点词要突出，句尾升降要对 */
  if(M&&M.F){var mp=M.words.map(function(w,i){return FW[wnorm(r.words[i].w)]||M.words[i].err==="Omission"?null:wPeak(M.F,w)}),fi=-1;mp.forEach(function(p,i){if(p!=null&&(fi<0||p>mp[fi]))fi=i});
   if(fi>=0&&!det[fi].omit){var yp=r.words.map(function(w){return w.err==="Omission"?null:wPeak(r.F,w)}),mine=yp[fi],others=yp.filter(function(p,i){return i!==fi&&p!=null}).sort(function(a,b){return b-a}),mm=mp.filter(function(p,i){return i!==fi&&p!=null}).sort(function(a,b){return b-a});
    var lead=mine!=null&&others.length?mine-others[0]:null,mlead=mm.length?mp[fi]-mm[0]:2;
-   if(lead!=null&&mlead>=1&&lead<Math.min(1,mlead*.5)){var ms=det[fi].stress,syl=r.words[fi].syl&&r.words[fi].syl.length>1&&ms?(r.words[fi].syl[ms.want].g||r.words[fi].syl[ms.want].s).toUpperCase():null;
+   if(lead!=null&&mlead>=2&&lead<0){var ms=det[fi].stress,syl=r.words[fi].syl&&r.words[fi].syl.length>1&&ms?(r.words[fi].syl[ms.want].g||r.words[fi].syl[ms.want].s).toUpperCase():null;
     items.push({i:fi,k:"focus",t:"这句的重点词是「"+det[fi].w+"」："+(syl?"在 "+syl+" 上":"这个词")+"把音调抬高、拉长，比别的词都突出。你读得和别的词一样平。"});if(det[fi].cls==="ok")det[fi].cls="warn"}}
   var li=-1;r.words.forEach(function(w,i){if(w.err!=="Omission"&&w.off!=null)li=i});
   if(li>=0&&M.words[li]){var ms2=wSlope(M.F,M.words[li]),ys=wSlope(r.F,r.words[li]),lw=det[li].w;
@@ -191,14 +194,14 @@ function coach(r){var L=lvl(),M=r.M,items=[],det=r.words.map(function(w,i){var d
  if(!items.length){var lo=null;r.words.forEach(function(w,i){if(w.err!=="Omission"&&w.acc<L.pass&&(lo==null||w.acc<r.words[lo].acc))lo=i});
   if(lo!=null){var wp=null;r.words[lo].ph.forEach(function(p){if(!wp||p.acc<wp.acc)wp=p});items.push({i:lo,k:"ph",t:"「"+det[lo].w+"」整体 "+Math.round(r.words[lo].acc)+" 分，最弱的是 /"+(wp?wp.p:"")+"/"+(wp&&wp.heard?"，你读得像 /"+wp.heard+"/":"")+"。"+(wp?tip(wp.p):"")});det[lo].cls="bad"}}
  var order={omit:0,ph:1,stress:2,focus:3,end:4,"break":5};items.sort(function(a,b){return order[a.k]-order[b.k]});
- var drill=det.filter(function(d){return d.cls==="bad"||(d.stress&&!d.stress.ok&&!d.stress.flat)}).map(function(d){return d.i});
+ var drill=det.filter(function(d){return d.cls==="bad"||(d.stress&&d.stress.ok===false)}).map(function(d){return d.i});
  var first=items.length?items[0].i:(det.filter(function(d){return d.cls!=="ok"})[0]||{}).i;
  return{items:items.slice(0,4),det:det,drill:drill.slice(0,3),first:first==null?null:first}}
 /* 单词单练：音都过底线，重音和示范一致才算过 */
 function coachWord(r,want){var L=lvl(),w=r.words[0];if(!w||w.err==="Omission")return{ok:false,text:"没听清这个词，再读一次。"};
  var b=null;w.ph.forEach(function(p){if(p.acc<L.floor&&(!b||p.acc<b.acc))b=p});
  if(b)return{ok:false,acc:w.acc,text:"/"+b.p+"/ "+Math.round(b.acc)+" 分"+(b.heard?"，你读得像 /"+b.heard+"/":"")+"。"+tip(b.p)};
- if(want!=null&&w.syl&&w.syl.length>want&&w.syl.length>=2){var g=stressOf(r.F,w);if(g&&g.margin>=1.5&&g.i!==want)return{ok:false,acc:w.acc,text:"音都对了。重音要在「"+pat(w,want)+"」，你读成了「"+pat(w,g.i)+"」。"}}
+ if(want==null)want=dictStress(w);if(want!=null&&w.syl&&w.syl.length>want&&w.syl.length>=2){var g=stressOf(r.F,w);if(g&&g.margin>=2.5&&g.i!==want)return{ok:false,acc:w.acc,text:"音都对了。重音要在「"+pat(w,want)+"」，你读成了「"+pat(w,g.i)+"」。"}}
  if(w.acc<L.pass)return{ok:false,acc:w.acc,text:"整体 "+Math.round(w.acc)+" 分，跟着示范再清楚一点。"};
  return{ok:true,acc:w.acc}}
 /* 示范这一句：Azure 声音合成后自己也打一遍分，拿到每个词、每个音节的时间，存起来 */
@@ -231,5 +234,5 @@ function weak(){var S;try{S=JSON.parse(localStorage.getItem("dojo.ph"))||{}}catc
 async function test(){try{var X=await sdk();var c=cfg(X),sy=new X.SpeechSynthesizer(c,null);return await new Promise(function(res){sy.speakTextAsync("Ready.",function(r){sy.close();res(r.reason===X.ResultReason.SynthesizingAudioCompleted?"":errKind(r.errorDetails))},function(e){sy.close();res(errKind(e))})})}catch(e){return"sdk"}}
 function set(k,v){C[k]=v;save()}
 window.JUDGE={mics:mics,warm:function(){ctx()},on:on,cfg:function(){return C},set:set,lvl:lvl,LEVELS:LEVELS,VOICES:VOICES,REGIONS:REGIONS,say:say,hush:hush,assess:assess,stop:stop,verdict:verdict,explain:explain,scores:scores,plot:plot,track:track,weak:weak,test:test,closeMic:closeMic,tip:tip,coach:coach,coachWord:coachWord,stressOf:stressOf,play:play,compare:compare,quiet:quiet,model:model,
- _t:{fromAudio:fromAudio,feats:feats,stressOf:stressOf,coach:coach,pat:pat,pitchTrack:pitchTrack,parse:parse,verdict:verdict,explain:explain,worst:worst}};
+ _t:{dictStress:dictStress,weight:weight,fromAudio:fromAudio,feats:feats,stressOf:stressOf,coach:coach,pat:pat,pitchTrack:pitchTrack,parse:parse,verdict:verdict,explain:explain,worst:worst}};
 })();
