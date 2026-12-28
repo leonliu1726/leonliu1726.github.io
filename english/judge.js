@@ -21,7 +21,10 @@ function errKind(t){t=String(t||"");if(/401|403|1006|auth|subscription|key/i.tes
 
 /* ---------- 麦克风：一局开一次 ---------- */
 var MS=null,AC=null;
-async function micStream(){if(MS&&MS.getAudioTracks().some(function(t){return t.readyState==="live"}))return MS;MS=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,channelCount:1}});return MS}
+async function micStream(){if(MS&&MS.getAudioTracks().some(function(t){return t.readyState==="live"}))return MS;var base={echoCancellation:true,noiseSuppression:true,channelCount:1};
+ if(C.mic){try{MS=await navigator.mediaDevices.getUserMedia({audio:Object.assign({deviceId:{exact:C.mic}},base)});return MS}catch(e){}}
+ MS=await navigator.mediaDevices.getUserMedia({audio:base});return MS}
+async function mics(){try{return(await navigator.mediaDevices.enumerateDevices()).filter(function(d){return d.kind==="audioinput"&&d.deviceId!=="default"&&d.deviceId!=="communications"}).map(function(d){return[d.deviceId,d.label||"麦克风"]})}catch(e){return[]}}
 function closeMic(){if(MS){MS.getTracks().forEach(function(t){t.stop()});MS=null}}
 function ctx(){if(!AC){try{AC=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}}if(AC&&AC.state==="suspended")AC.resume();return AC}
 
@@ -62,7 +65,7 @@ async function assess(ref,o){/* o:{max, words:[参考词], onStart} → {err} | 
  var X;try{X=await sdk()}catch(e){return{err:"sdk"}}
  var ms;try{ms=await micStream()}catch(e){return{err:"denied"}}
  var a=ctx(),src=a.createMediaStreamSource(ms),proc=a.createScriptProcessor(2048,1,1),mute=a.createGain(),chunks=[];mute.gain.value=0;
- proc.onaudioprocess=function(e){chunks.push(new Float32Array(e.inputBuffer.getChannelData(0)))};src.connect(proc);proc.connect(mute);mute.connect(a.destination);
+ proc.onaudioprocess=function(e){var d=e.inputBuffer.getChannelData(0);chunks.push(new Float32Array(d));if(o.level){var q=0;for(var k=0;k<d.length;k+=4)q+=d[k]*d[k];o.level(Math.sqrt(q/(d.length/4)))}};src.connect(proc);proc.connect(mute);mute.connect(a.destination);
  var c=cfg(X);c.setProperty(X.PropertyId.SpeechServiceConnection_EndSilenceTimeoutMs,"900");c.setProperty(X.PropertyId.SpeechServiceConnection_InitialSilenceTimeoutMs,"6000");
  var rec=new X.SpeechRecognizer(c,X.AudioConfig.fromStreamInput(ms));
  var pa=new X.PronunciationAssessmentConfig(ref,X.PronunciationAssessmentGradingSystem.HundredMark,X.PronunciationAssessmentGranularity.Phoneme,true);
@@ -120,6 +123,6 @@ function weak(){var S;try{S=JSON.parse(localStorage.getItem("dojo.ph"))||{}}catc
 /* ---------- 设置 ---------- */
 async function test(){try{var X=await sdk();var c=cfg(X),sy=new X.SpeechSynthesizer(c,null);return await new Promise(function(res){sy.speakTextAsync("Ready.",function(r){sy.close();res(r.reason===X.ResultReason.SynthesizingAudioCompleted?"":errKind(r.errorDetails))},function(e){sy.close();res(errKind(e))})})}catch(e){return"sdk"}}
 function set(k,v){C[k]=v;save()}
-window.JUDGE={warm:function(){ctx()},on:on,cfg:function(){return C},set:set,lvl:lvl,LEVELS:LEVELS,VOICES:VOICES,REGIONS:REGIONS,say:say,hush:hush,assess:assess,stop:stop,verdict:verdict,explain:explain,scores:scores,plot:plot,track:track,weak:weak,test:test,closeMic:closeMic,
+window.JUDGE={mics:mics,warm:function(){ctx()},on:on,cfg:function(){return C},set:set,lvl:lvl,LEVELS:LEVELS,VOICES:VOICES,REGIONS:REGIONS,say:say,hush:hush,assess:assess,stop:stop,verdict:verdict,explain:explain,scores:scores,plot:plot,track:track,weak:weak,test:test,closeMic:closeMic,
  _t:{pitchTrack:pitchTrack,parse:parse,verdict:verdict,explain:explain,worst:worst}};
 })();

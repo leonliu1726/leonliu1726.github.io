@@ -42,6 +42,7 @@ function speakWeb(t,rate){return new Promise(function(res){var n=t.split(" ").le
 var AZOFF="";function useAz(){return!!(window.JUDGE&&JUDGE.on()&&!AZOFF)}
 function speak(t,rate){t=plain(t);if(useAz())return JUDGE.say(t,rate).then(function(ok){if(!ok)return speakWeb(t,rate)});return speakWeb(t,rate)}
 function hush(){if(window.speechSynthesis)speechSynthesis.cancel();if(cut)cut();if(window.JUDGE)JUDGE.hush()}
+function meter(v){var n=Math.min(10,Math.round(v*120));hint.textContent=n?"收到声音 "+"▮".repeat(n):"没收到声音，看看麦克风"}
 var AZMSG={auth:"裁判的密钥不对或过期了",quota:"本月免费额度用完了",network:"裁判连不上网",sdk:"裁判没加载出来"};
 
 /* ---------- 听写与比对 ---------- */
@@ -97,7 +98,7 @@ async function drill(l,id,o){var ws=parse(l.en).filter(function(x){return o.seg=
     await wait(150);if(dead(id))return"";if(G.replay)continue;
     if(G.tap){await tap("点我读","听完了，点一下再读");if(dead(id))return"";if(G.replay)continue}
     draw(l,o.steps,o.on,{seg:o.seg,bad:bad});orbS("talk","该你读","读完自动判，不用点");
-    if(useAz()){var keys=ws.map(function(x){return o.seg==null&&x.key}),ar=await JUDGE.assess(text,{max:6000+n*1200,words:ws.map(function(x){return x.w})});
+    if(useAz()){var keys=ws.map(function(x){return o.seg==null&&x.key}),ar=await JUDGE.assess(text,{max:6000+n*1200,words:ws.map(function(x){return x.w}),level:meter});
     if(dead(id))return"";if(G.replay){G.replay=0;slow=true;continue}if(G.pause||document.hidden)continue;
     if(ar.err==="denied"){await blocked(id);return""}
     if(ar.err){AZOFF=ar.err;acts([]);msg(AZMSG[ar.err]||"裁判出错了","这一局先用只认词的老办法，下次打开道场会再接裁判。");await tap("继续","");if(dead(id))return"";continue}
@@ -132,7 +133,7 @@ async function fixWord(l,id,o,ex,bad){var w=ex.worst.w.replace(/^[^A-Za-z]+|[^A-
   for(var t=0;t<3;t++){await gate(id,l);if(dead(id))return false;
   draw(l,o.steps,o.on,{seg:o.seg,bad:bad},'<span class="n">单练「'+esc(w)+'」</span><div class="tip">'+esc(note)+"</div>");orbS("hear","听","慢速示范这个词");
   await speak(w,.5);if(dead(id))return false;if(G.replay){G.replay=0;continue}
-  orbS("talk","读这个词","");var ar=await JUDGE.assess(w,{max:5000,words:[w]});if(dead(id))return false;if(G.replay){G.replay=0;continue}
+  orbS("talk","读这个词","");var ar=await JUDGE.assess(w,{max:5000,words:[w],level:meter});if(dead(id))return false;if(G.replay){G.replay=0;continue}
   if(ar.err)return true;if(ar.empty)continue;JUDGE.track(ar);
   var pw=ar.words[0],ok=!!pw&&pw.err!=="Omission"&&pw.acc>=L.pass&&pw.ph.every(function(p){return p.acc>=L.floor});
   if(!ok)note=JUDGE.explain(ar).text||note;
@@ -182,12 +183,12 @@ function azPanel(){if(!window.JUDGE)return"";var c=JUDGE.cfg(),lv=Object.keys(JU
  '<label>区域<select id="azr">'+opts(JUDGE.REGIONS,c.region||"eastus")+"</select></label>"+
  '<label>密钥<input id="azk" type="password" autocomplete="off" spellcheck="false" placeholder="'+(c.key?"已保存（要换就粘新的）":"从 Azure 复制 KEY 1，粘贴到这里")+'"></label>'+
  '<button class="btn" id="azs">保存并测试</button>'+
- '<label>过关门槛<select id="azl">'+opts(lv,c.lvl||"std")+"</select></label>"+
+ '<label>麦克风<select id="azm"><option value="">系统默认</option></select></label>'+'<label>过关门槛<select id="azl">'+opts(lv,c.lvl||"std")+"</select></label>"+
  '<label>示范声音<select id="azv">'+opts(JUDGE.VOICES,c.voice||JUDGE.VOICES[0][0])+"</select></label>"+
  '<label class="chk"><input type="checkbox" id="azo"'+(c.off?" checked":"")+"> 暂时关掉裁判，只认词</label>"+
  (wk.length?'<h2>你最要练的音</h2><p class="note">'+wk.map(function(x){return"/"+esc(x.p)+"/ 平均 "+x.avg+" 分"}).join("　")+"</p>":"")}
 function azBind(){if(!window.JUDGE||!$("azs"))return;var st=$("azst");
- $("azr").onchange=function(e){JUDGE.set("region",e.target.value)};$("azl").onchange=function(e){JUDGE.set("lvl",e.target.value)};
+ $("azr").onchange=function(e){JUDGE.set("region",e.target.value)};JUDGE.mics().then(function(ms){var sel=$("azm");if(!sel)return;ms.forEach(function(m){var o=document.createElement("option");o.value=m[0];o.textContent=m[1];if(m[0]===JUDGE.cfg().mic)o.selected=true;sel.appendChild(o)})});$("azm").onchange=function(e){JUDGE.set("mic",e.target.value);JUDGE.closeMic()};$("azl").onchange=function(e){JUDGE.set("lvl",e.target.value)};
  $("azv").onchange=function(e){JUDGE.set("voice",e.target.value);if(useAz())speak("Hey friends, thanks for coming.",NORMAL)};
  $("azo").onchange=function(e){JUDGE.set("off",e.target.checked);AZOFF="";st.textContent=e.target.checked?"已暂时关掉，现在只认词。":"已接上。每句逐音打分，读对了才过。"};
  $("azs").onclick=async function(){var k=$("azk").value.trim();JUDGE.set("region",$("azr").value);if(k)JUDGE.set("key",k);$("azk").value="";if(!JUDGE.cfg().key){st.textContent="请先粘贴密钥。";return}
