@@ -101,6 +101,8 @@ async function drill(l,id,o){var ws=parse(l.en).filter(function(x){return o.seg=
     if(useAz()){var keys=ws.map(function(x){return o.seg==null&&x.key}),ar=await JUDGE.assess(text,{max:6000+n*1200,words:ws.map(function(x){return x.w}),level:meter});
     if(dead(id))return"";if(G.replay){G.replay=0;slow=true;continue}if(G.pause||document.hidden)continue;
     if(ar.err==="denied"){await blocked(id);return""}
+    if(ar.err==="gesture"){await tap("点我读","点一下，再开口读");if(dead(id))return"";continue}
+    if(ar.err==="nosound"){acts([]);msg("麦克风没有声音进来","看看 Yeti 有没有插好、有没有静音，再点「再试」。");await tap("再试","");if(dead(id))return"";continue}
     if(ar.err){AZOFF=ar.err;acts([]);msg(AZMSG[ar.err]||"裁判出错了","这一局先用只认词的老办法，下次打开道场会再接裁判。");await tap("继续","");if(dead(id))return"";continue}
     if(ar.empty){mute++;if(mute>=2){mute=0;acts([]);msg("听不到你的声音","看看麦克风有没有插好、有没有静音。");await tap("继续","");if(dead(id))return""}else{draw(l,o.steps,o.on,{seg:o.seg,bad:bad},'<span class="n">没听到，再来一次</span>');orbS("","","");await wait(700);if(dead(id))return""}continue}
     mute=0;JUDGE.track(ar);var vd=JUDGE.verdict(ar,keys),ex=JUDGE.explain(ar),pt={model:ar.model,mine:ar.mine};
@@ -134,7 +136,7 @@ async function fixWord(l,id,o,ex,bad){var w=ex.worst.w.replace(/^[^A-Za-z]+|[^A-
   draw(l,o.steps,o.on,{seg:o.seg,bad:bad},'<span class="n">单练「'+esc(w)+'」</span><div class="tip">'+esc(note)+"</div>");orbS("hear","听","慢速示范这个词");
   await speak(w,.5);if(dead(id))return false;if(G.replay){G.replay=0;continue}
   orbS("talk","读这个词","");var ar=await JUDGE.assess(w,{max:5000,words:[w],level:meter});if(dead(id))return false;if(G.replay){G.replay=0;continue}
-  if(ar.err)return true;if(ar.empty)continue;JUDGE.track(ar);
+  if(ar.err==="gesture"){await tap("点我读","点一下，再读这个词");if(dead(id))return false;continue}if(ar.err)return true;if(ar.empty)continue;JUDGE.track(ar);
   var pw=ar.words[0],ok=!!pw&&pw.err!=="Omission"&&pw.acc>=L.pass&&pw.ph.every(function(p){return p.acc>=L.floor});
   if(!ok)note=JUDGE.explain(ar).text||note;
   draw(l,o.steps,o.on,{seg:o.seg,bad:bad},'<span class="'+(ok?"g":"n")+'">「'+esc(w)+"」"+Math.round(pw?pw.acc:0)+" 分"+(ok?"，好，回到整句":"")+"</span>"+(ok?"":'<div class="tip">'+esc(note)+"</div>"));
@@ -201,7 +203,7 @@ function more(){RUN++;tapCb=null;hush();acts([]);top(null);hr.innerHTML='<button
   v.className="top";v.scrollTop=0;v.querySelectorAll("[data-i]").forEach(function(b){b.onclick=function(){start(L[+b.dataset.i])}});
   $("vs").onchange=function(e){S.voice=e.target.value;save();speakWeb("Hey friends, thanks for coming.",NORMAL)};azBind();orbS("","","点哪一句，就学哪一句")}
 
-orb.onclick=function(){if(tapCb){tapCb();return}if(LS){LS.stop();return}if(orb.className==="go")start()};
+orb.onclick=function(){if(window.JUDGE)JUDGE.warm();if(tapCb){tapCb();return}if(LS){LS.stop();return}if(orb.className==="go")start()};
 document.addEventListener("keydown",function(e){if(e.code==="Space"&&!/BUTTON|SELECT|^A$/.test(document.activeElement.tagName)){e.preventDefault();if(!orb.disabled)orb.click()}});
 document.addEventListener("visibilitychange",function(){if(document.hidden&&G&&!tapCb){G.pause=1;hush();if(LS)LS.kill();if(window.JUDGE)JUDGE.stop()}});
 window.__dojo={S:S,L:L,match:match,norm:norm,parse:parse,get G(){return G}};
